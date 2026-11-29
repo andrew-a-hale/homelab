@@ -145,6 +145,27 @@ script change can record through it: **the reboot is the fix.** What the script
 can do, it now does — a failure toast naming the mismatch, and no red `REC` dot
 when nothing is recording.
 
+It is not an encoder problem, so `-encoder` cannot be traded for a working
+recording. gsr dies in **capture**, before encoding:
+
+```
+$ gpu-screen-recorder -w screen -f 30 -c mp4 -encoder cpu -fallback-cpu-encoding yes -o /tmp/rec-cpu.mp4
+gsr warning: gsr_egl_create_display_from_card failed: eglInitialize failed for /dev/dri/card1
+gsr error: failed to load opengl          → rc=1, no file
+```
+
+The reboot is prepared, checked rather than assumed: `dkms status` has
+nvidia/620.73.04 built for 7.3.6-arch1-1, `modinfo -k 7.3.6-arch1-1 nvidia` says
+`version: 620.73.04`, and the UKI (`/boot/EFI/Linux/arch_linux.efi`, rebuilt 10:31)
+carries `usr/lib/modules/7.3.6-arch1-1/updates/dkms/nvidia*.ko.zst` — so the
+boot's early-KMS modules match userspace instead of repeating the mismatch.
+
+Only alternative before the reboot: a recorder that does not touch EGL, i.e.
+`wf-recorder` with software `libx264`. It is not installed and not on
+[`whitelist.md`](../whitelist.md) (which lists gpu-screen-recorder), so it would be
+a second recorder for the hour before a reboot — not worth adding unless recording
+is needed today.
+
 ## Still pending
 
 - **Reboot** to load driver 620.73.04 on kernel 7.3.6 — fixes `ALT + PRINT`
