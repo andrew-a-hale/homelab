@@ -5,6 +5,7 @@ local home = os.getenv("HOME")
 local shot = home .. "/.config/hypr/scripts/screenshot.sh"
 local record = home .. "/.config/hypr/scripts/screenrecord.sh"
 local power = home .. "/.config/hypr/scripts/power-menu.sh"
+local lock = home .. "/.config/hypr/scripts/lock.sh"
 
 ------------------
 ---- windows -----
@@ -120,5 +121,5 @@ hl.bind("ALT + PRINT", hl.dsp.exec_cmd(record))
 ---- system ------
 -------------------
 
-hl.bind("SUPER + CTRL + L", hl.dsp.exec_cmd("hyprlock"))
+hl.bind("SUPER + CTRL + L", hl.dsp.exec_cmd(lock))
 hl.bind("SUPER + ESCAPE", hl.dsp.exec_cmd(power))

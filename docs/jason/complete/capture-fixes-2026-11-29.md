@@ -42,6 +42,13 @@ renderer: `GSK_RENDERER=cairo exec satty --filename "$out"`. Measured side by si
 on the same PNG: default renderer = black window, `cairo` = image and full
 toolbar. This also covers any future driver-mismatch window.
 
+**The same fault makes `SUPER + F` (nautilus) open a blank window** — same blank
+black client area, and `GSK_RENDERER=cairo nautilus` renders sidebar and files
+normally. Nothing was changed for nautilus: the app is fine, the driver pairing is
+not, and the reboot below is the fix. If it has to work before that reboot:
+`hl.env("GSK_RENDERER", "cairo")` in `config/hypr/hyprland.lua` does it for every
+GTK4 app — at the cost of software rendering everywhere, so it is not in the file.
+
 ## 3. `ALT + PRINT` did nothing, and could never have stopped a recording
 
 Two separate faults:
@@ -74,10 +81,20 @@ Verified with `grim`: red `● REC` appears immediately left of `Sun 29 Nov 12:3
 while a process with that `argv[0]` runs, and the idle bar is pixel-identical to
 before.
 
+## Lock folded into the repo (`lock.sh`)
+
+`SUPER + CTRL + L` ran `~/.config/hypr/scripts/lock.sh`, which existed only on the
+machine; the repo copy of `binds.lua` said bare `hyprlock`. The script is now
+`config/hypr/scripts/lock.sh` and the bind uses it, via `home ..` like the other
+script paths. `power-menu.sh`'s `lock` entry pointed at bare `hyprlock` too — it
+now calls the same script, so the power menu also flushes the gpg-agent cache
+(`gpgconf --reload gpg-agent`; a reload flushes where RESET does not).
+
+Repo and live are byte-identical for `binds.lua`, `lock.sh` and `power-menu.sh`
+(diffed, not assumed).
+
 ## Still pending
 
-- **Reboot** to load driver 620.73.04 on kernel 7.3.6 — fixes satty's GL path and
-  makes `ALT + PRINT` actually record. The `cairo` fallback and the failure toast
-  stand on their own after it.
-- `~/.config/hypr/binds.lua` binds `SUPER + CTRL + L` to `scripts/lock.sh`; the
-  repo copy still says plain `hyprlock`. Unresolved drift, not touched here.
+- **Reboot** to load driver 620.73.04 on kernel 7.3.6 — fixes satty's GL path,
+  nautilus' blank window, and makes `ALT + PRINT` actually record. The `cairo`
+  fallback and the failure toast stand on their own after it.

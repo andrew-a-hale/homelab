@@ -71,7 +71,7 @@ the config spells them. Mouse binds are named as Hyprland names them.
 
 | Bind | Action | Notes |
 |---|---|---|
-| `SUPER + CTRL + L` | lock | `hyprlock` |
+| `SUPER + CTRL + L` | lock | `scripts/lock.sh`: flushes the gpg-agent passphrase cache, then `hyprlock` — a locked screen means Proton Pass needs the passphrase again. The power menu's `lock` calls the same script |
 | `SUPER + ESCAPE` | power menu: lock / logout / reboot / shutdown ||
 
 ## Deliberately not bound

@@ -12,7 +12,7 @@ Everything here is derived from `docs/jason/`:
 | `hypr/hyprpaper.conf` | Quickshell's wallpaper layer | static wallpaper |
 | `waybar/` | Omarchy's Quickshell bar | workspace indicator (colour = state: dim empty, light has windows, blue active; click a number to switch), clock + date, wifi, volume, and a red `REC` left of the clock while `gpu-screen-recorder` runs (`custom/recording`). The clock is a `custom/clock` module running `waybar/scripts/clock.sh`: `cal -3` (`<tt>`, today bold) as the hover tooltip, because `{calendar}` only renders one month ([why](../docs/jason/complete/waybar-cal-tooltip-2026-11-29.md)). Workspaces are capped at 6 — `SUPER + 7..0` unbound. Needs **waybar ≥ 0.16.0**: older releases send the legacy `dispatch workspace N`, which this Lua-config Hyprland rejects ([why](../docs/jason/complete/waybar-workspace-modes-2026-11-12.md)) |
 | `fuzzel/fuzzel.ini` | Omarchy's menu | `SUPER + SPACE` |
-| `hypr/scripts/` | `omarchy-*` helper scripts | capture, recording, power menu |
+| `hypr/scripts/` | `omarchy-*` helper scripts | capture (`screenshot.sh`), recording (`screenrecord.sh`), power menu (`power-menu.sh`), lock (`lock.sh` — flushes the gpg-agent cache before `hyprlock`) |
 | `shell/bashrc`, `shell/starship.toml` | `~/.bashrc`'s `source /usr/share/omarchy/default/bash/rc` | the prompt and history settings Omarchy's rc provided |
 | `limine/zz-jason.conf` | `/etc/limine-entry-tool.d/zz-jason.conf` | the boot's UKI settings (enabled, name `arch_linux.efi`, title `Arch`, boot order, `FIND_BOOTLOADERS=no` so the menu stays current + rollback); `zz-` so it is read last and wins — see [`../docs/jason/README.md`](../docs/jason/README.md) |
 
