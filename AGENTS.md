@@ -23,12 +23,12 @@ Everything should be documented, be agent friendly, and grounded with latest inf
 
 | Host | `hostname` | Hardware | OS / arch | Role |
 |---|---|---|---|---|
-| **Jason** | `jason` | Desktop, RTX 3070 | Omarchy (Arch), x86_64 | YOLO fine-tuning for the Petcam; the `amp --no-tui` runner that reaches Tom and Ralph over the tailnet |
+| **Jason** | `jason` | Desktop, RTX 3070 | Arch + Hyprland, x86_64 | YOLO fine-tuning for the Petcam; the `amp --no-tui` runner that reaches Tom and Ralph over the tailnet |
 | **Ralph** | `ralph` | Dell OptiPlex 7070 Micro (i5-9500T, 16GB, 256GB NVMe) | Arch, `linux-lts`, x86_64 | The always-on server and public gateway: Jellyfin, qBittorrent, DHT sensor, fail2ban, media library, website, and the only Cloudflare tunnel |
 | **Tom** | `tom` | Raspberry Pi 5 | Debian 13 (trixie), aarch64 | Only the Petcam camera: 1 fps stream + stills on the tailnet (`:8081`), which Ralph pulls and proxies. No detector, no web app, no nginx |
 | **Rose** | `rose` | Laptop | not yet recorded — check on the box | Jellyfin with the TV, standing in for the Google Streamer for now |
 
-Confirm in one line — prints e.g. `jason x86_64 Omarchy`:
+Confirm in one line — prints e.g. `jason x86_64 Arch Linux`:
 
 ```bash
 printf '%s %s %s\n' "$(hostname)" "$(uname -m)" "$(. /etc/os-release; echo "$PRETTY_NAME")"
