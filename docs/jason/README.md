@@ -17,7 +17,7 @@ rebuild (or a second machine like Rose) starts from evidence instead of guesses.
 | Kernel | stock `linux` 7.2.11-arch1-1 |
 | Session | sddm → `uwsm` → Hyprland 0.56.2 (Wayland) + `hyprbars` (hyprpm plugin: draggable titlebar bar on floating windows) |
 | WM config | Lua in `~/.config/hypr/`, from [`config/hypr/`](../../config/hypr): `hyprland.lua` requires `monitors`, `input`, `looknfeel`, `rules`, `binds`, `autostart`; systemd user units for the GUI daemons |
-| Shell | waybar (workspaces colour-coded by state, clock + date, wifi, volume) + fuzzel launcher + hyprpaper wallpaper. No notification daemon, no OSD, no tray — deliberate |
+| Shell | waybar (workspaces colour-coded by state, clock + date with a `cal -3` hover tooltip, wifi, volume) + fuzzel launcher + hyprpaper wallpaper. No notification daemon, no OSD, no tray — deliberate |
 | GPU | RTX 3070 (`nvidia-open-dkms` 615.78.08) + Raphael iGPU `Radeon 610M`; NVIDIA is the render device |
 | Displays | `DP-2` 1920x1080@144 landscape at 0x0; `DP-1` 1920x1080@144 **portrait** (`transform=3`) at 1920x-190 |
 | Disk | `nvme1n1` 930G: LUKS2 → btrfs `@ /`, `@home`, `@log`, `@pkg`; `/boot` 1G vfat (53% — one snapshot entry). 430G used, 332G of it Steam (`common` 263G, `compatdata` 69G) |
@@ -57,6 +57,10 @@ there are no drops pending.
   modifier, floating only, pinned to the running Hyprland version).
 - [`complete/simplify-jason-docs-2026-11-12.md`](complete/simplify-jason-docs-2026-11-12.md)
   — the 2026-11-12 tidy: generated inventory and stale config copies deleted.
+- [`complete/waybar-cal-tooltip-2026-11-29.md`](complete/waybar-cal-tooltip-2026-11-29.md)
+  — the clock is a custom module whose tooltip is `cal -3` (three months, today
+  bold); `{calendar}` only does one month, and its GTK tooltip had collapsed to
+  an empty box on one bar until waybar restarted.
 
 Settled in the walkthrough: **herdr** is the only Omarchy app kept; **no web apps**;
 **waybar** + **fuzzel** + **hyprpaper** + **hyprlock/hypridle** (lock at 150s,

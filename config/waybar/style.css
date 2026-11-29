@@ -45,7 +45,7 @@ window#waybar {
   background: #f7768e;
 }
 
-#clock,
+#custom-clock,
 #network,
 #pulseaudio {
   padding: 0 10px;

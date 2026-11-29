@@ -8,7 +8,7 @@
   "margin-top": 0,
 
   "modules-left": ["hyprland/workspaces"],
-  "modules-center": ["clock"],
+  "modules-center": ["custom/clock"],
   "modules-right": ["network", "pulseaudio"],
 
   // Show the workspaces that exist, not a fixed row. A fixed 10-per-monitor
@@ -31,15 +31,18 @@
     "all-outputs": true
   },
 
-  "clock": {
-    "format": "{:%a %d %b  %H:%M}",
-    "tooltip-format": "<tt>{calendar}</tt>",
-    "calendar": {
-      "mode": "month",
-      "format": {
-        "today": "<b><span color='#7aa2f7'>{}</span></b>"
-      }
-    }
+  // Clock is a custom module, not waybar's built-in clock: the tooltip is
+  // `cal -3` (last, this, next month) instead of {calendar}'s one month, and
+  // it is a plain tooltip string, so it cannot collapse into the empty ~20px
+  // black box the built-in GTK calendar tooltip produced on one bar
+  // (2026-11-29; restarting waybar was the only cure). The script prints
+  // waybar JSON: text = date + time, tooltip = <tt>cal -3</tt> with today in
+  // bold. Interval 5s keeps the minute honest.
+  "custom/clock": {
+    "exec": "~/.config/waybar/scripts/clock.sh",
+    "return-type": "json",
+    "interval": 5,
+    "tooltip": true
   },
 
   "network": {
