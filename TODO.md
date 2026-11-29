@@ -2,7 +2,7 @@
 
 ## Home Lab
 
-- [ ] Investigate usenet instead of torrents — investigated 2026-11-09; NZBGet now runs next to qBittorrent on Ralph (`http://ralph/nzb/`), waiting on a provider account: `docs/media/complete/nzbget-parallel-2026-11-09.md`
+- [x] Investigate usenet instead of torrents — **usenet is now the preferred path** (2026-11-29): NZBGet has 187 completed jobs and 350 GB this month, qBittorrent sits at 0 torrents as the fallback. Open questions answered (XS News only, no second backbone, no *arr automation): `docs/media/complete/usenet-vs-torrents-2026-11-29.md`
 - [ ] Guest SSID
 
 ## Jason Desktop
@@ -15,6 +15,7 @@
 - [x] Tidy the docs to describe the machine as it is, not the migration plan; delete the generated inventory, the stale config copy and the finished walkthrough — `docs/jason/complete/simplify-jason-docs-2026-11-12.md`
 - [x] Workspaces capped at 6, colour-coded state on the bar, and the Lua-dispatch fix so clicks and the power menu work — `docs/jason/complete/waybar-workspace-modes-2026-11-12.md`
 - [x] Fill the gaps in `docs/jason/README.md` — decided 2026-11-11: `docs/jason/complete/what-jason-needs-2026-11-11.md`, keymap in `docs/jason/binds.md`
+- [ ] Make the boot rollback a real pre-update state (it is a Nov 11 snapshot today) and settle how package updates are done — `/boot` and the two-entry Limine menu are already sorted: `docs/jason/todo/kernel-upgrade-rollback-2026-11-29.md`
 
 ## Rose
 
@@ -23,6 +24,7 @@
 ## Purchases
 
 - [x] Google TV Streamer or Nvidia Shield — Streamer bought, on the LAN at `192.168.1.11` 2026-11-22, Jellyfin app is the remaining manual step: `docs/media/complete/google-tv-streamer-2026-11-22.md`
+- [ ] **Buy the Geekria boom-mic cable for the HD 599** (~$45, Amazon `B09C5TM8SP`) — the mic decision is closed; the cable is the chosen hardware because the HD 599's detachable 2.5 mm cup connector takes a boom without gluing anything to an open-back grille, and its inline mute is push-to-talk in hardware. Verify the Sennheiser 2.5 mm pinout before relying on it: `docs/jason/complete/microphone-two-people-2026-11-29.md`
 - [ ] Smart blub + Lamp: https://www.smarthome.com.au/product/shelly-multicolor-wi-fi-bulb-gen3-e27/
 
 ## Trades
