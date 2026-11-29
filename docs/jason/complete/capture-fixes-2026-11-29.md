@@ -1,0 +1,83 @@
+# Jason: capture was broken three ways — 2026-11-29
+
+Follow-up to [the delayed-capture work](screenshot-delay-2026-11-29.md). The
+report was "not sure it's working for me", and all three complaints were real.
+
+## 1. `CTRL + PRINT` still waited 5 s with no prompt — my deploy miss
+
+The `ask` version of the bind was edited into `config/hypr/binds.lua` and then
+never copied to `~/.config/hypr/binds.lua`; only the *script* was copied. Hyprland
+was faithfully running the older `region 5`. My check (`hyprctl binds -j` shows
+five `PRINT` binds) proved the binds existed, not what they ran — the Lua
+dispatcher hides its argument as `__lua 97`, so a bind can be present and stale at
+the same time.
+
+Rule for this repo, since it is copy-deploy and not symlinked: **copy every file
+the change touches, then diff live against the repo.** Verified now:
+
+```
+$ grep PRINT ~/.config/hypr/binds.lua
+hl.bind("CTRL + PRINT",         ... " region ask")
+hl.bind("CTRL + SHIFT + PRINT", ... " output ask")
+```
+
+## 2. satty opened a black window — NVIDIA module/userspace mismatch (reboot pending)
+
+`SHIFT + PRINT` produced a black window and `PRINT` seemed to do nothing at all
+(same window, unreadable). Captured the window with `grim`: fully black.
+
+| | |
+|---|---|
+| running kernel module | `615.78.08` (`/proc/driver/nvidia/version`) |
+| installed `nvidia-utils` / `nvidia-open-dkms` | `620.73.04` |
+| satty's stderr | `MESA-EGL: egl: failed to create dri2 screen` |
+| installed / running kernel | `7.3.6-arch1-1` / `7.2.11-arch1-1` |
+
+Both packages were upgraded at 10:29 today. The DKMS module for 620.73.04 is
+already built for both kernels (`dkms status`), so **the fix is the reboot that is
+already pending** — nothing to rebuild.
+
+satty never needed a GPU, so the script now renders it with GTK4's software
+renderer: `GSK_RENDERER=cairo exec satty --filename "$out"`. Measured side by side
+on the same PNG: default renderer = black window, `cairo` = image and full
+toolbar. This also covers any future driver-mismatch window.
+
+## 3. `ALT + PRINT` did nothing, and could never have stopped a recording
+
+Two separate faults:
+
+- **No feedback.** `gpu-screen-recorder` (gsr) refuses to start while OpenGL is on
+  llvmpipe — `gsr error: your opengl environment is not properly setup ... using
+  llvmpipe` — and the script exited silently. Now it waits a second, and on death
+  shows a toast: *"recording failed: GL fell back to llvmpipe, NVIDIA driver and
+  kernel module disagree"*. Same reboot fixes the cause; the toast means it is
+  never mute again.
+- **The stop half was dead code.** `pgrep -x gpu-screen-recorder` can never match:
+  the name is 19 characters and the kernel truncates `comm` to 15
+  (`gpu-screen-reco`), so `pgrep`/`pkill -x` silently found nothing and every
+  `ALT + PRINT` started *another* recorder instead of stopping the first. Now
+  `pgrep -f '^gpu-screen-recorder'` — anchored, so the shell running the script
+  does not match itself.
+
+## 4. Recording indicator: red `REC` left of the clock
+
+`custom/recording` in `config/waybar/config.jsonc`, `modules-center`:
+`["custom/recording", "custom/clock"]`.
+
+- `exec: pgrep -f '^gpu-screen-recorder' >/dev/null && echo '● REC'`, interval 2 s,
+  so idle prints nothing and the bar is unchanged (no padding of its own — the
+  clock's 10px provides the gap).
+- `#custom-recording { color: #f7768e; }` in `config/waybar/style.css`.
+- `on-click` runs the same toggle script, so the dot can also stop a recording.
+
+Verified with `grim`: red `● REC` appears immediately left of `Sun 29 Nov 12:36`
+while a process with that `argv[0]` runs, and the idle bar is pixel-identical to
+before.
+
+## Still pending
+
+- **Reboot** to load driver 620.73.04 on kernel 7.3.6 — fixes satty's GL path and
+  makes `ALT + PRINT` actually record. The `cairo` fallback and the failure toast
+  stand on their own after it.
+- `~/.config/hypr/binds.lua` binds `SUPER + CTRL + L` to `scripts/lock.sh`; the
+  repo copy still says plain `hyprlock`. Unresolved drift, not touched here.

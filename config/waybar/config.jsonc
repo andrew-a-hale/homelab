@@ -8,7 +8,7 @@
   "margin-top": 0,
 
   "modules-left": ["hyprland/workspaces"],
-  "modules-center": ["custom/clock"],
+  "modules-center": ["custom/recording", "custom/clock"],
   "modules-right": ["network", "pulseaudio"],
 
   // Show the workspaces that exist, not a fixed row. A fixed 10-per-monitor
@@ -29,6 +29,18 @@
     "format": "{name}",
     "sort-by": "number",
     "all-outputs": true
+  },
+
+  // Red dot left of the clock while gpu-screen-recorder is running, so ALT +
+  // PRINT has feedback without a toast. pgrep -x cannot see it (comm truncates
+  // at 15 chars, "gpu-screen-reco"), hence the anchored -f pattern; the '^'
+  // keeps the shell waybar runs this in from matching itself. Idle = no output.
+  "custom/recording": {
+    "exec": "pgrep -f '^gpu-screen-recorder' >/dev/null && echo '● REC'",
+    "interval": 2,
+    "format": "{}",
+    "tooltip": false,
+    "on-click": "~/.config/hypr/scripts/screenrecord.sh"
   },
 
   // Clock is a custom module, not waybar's built-in clock: the tooltip is

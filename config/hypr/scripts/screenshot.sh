@@ -70,4 +70,9 @@ case "$mode" in
     ;;
 esac
 
-exec satty --filename "$out"
+# satty is GTK4, and its default GL renderer draws a completely black window on
+# this NVIDIA box — EGL cannot create a screen here ("failed to create dri2
+# screen"), so nothing renders. cairo is GTK4's software renderer and satty needs
+# no GPU anyway. Verified side by side 2026-11-29: default renderer = black
+# window, cairo = image plus toolbar. No effect on the PNG or the clipboard.
+GSK_RENDERER=cairo exec satty --filename "$out"

@@ -52,6 +52,14 @@ window#waybar {
   color: #c0caf5;
 }
 
+/* Recording indicator: red while gpu-screen-recorder runs, nothing when idle.
+   No padding of its own so an idle bar is unchanged — the clock's padding
+   provides the gap. */
+#custom-recording {
+  color: #f7768e;
+  padding: 0;
+}
+
 #network.disconnected {
   color: #f7768e;
 }
