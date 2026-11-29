@@ -115,7 +115,11 @@ hl.bind("PRINT", hl.dsp.exec_cmd(shot .. " region"))
 hl.bind("SHIFT + PRINT", hl.dsp.exec_cmd(shot .. " output"))
 hl.bind("CTRL + PRINT", hl.dsp.exec_cmd(shot .. " region ask"))
 hl.bind("CTRL + SHIFT + PRINT", hl.dsp.exec_cmd(shot .. " output ask"))
-hl.bind("ALT + PRINT", hl.dsp.exec_cmd(record))
+-- Recording: region, workspace picker, focused monitor. Any of the three stops
+-- a recording that is already running.
+hl.bind("ALT + PRINT", hl.dsp.exec_cmd(record .. " region"))
+hl.bind("CTRL + ALT + PRINT", hl.dsp.exec_cmd(record .. " pick"))
+hl.bind("CTRL + ALT + SHIFT + PRINT", hl.dsp.exec_cmd(record .. " focused"))
 
 -------------------
 ---- system ------

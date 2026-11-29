@@ -166,9 +166,57 @@ Only alternative before the reboot: a recorder that does not touch EGL, i.e.
 a second recorder for the hour before a reboot — not worth adding unless recording
 is needed today.
 
-## Still pending
+## 7. Recording: three modes, and what gsr actually records (2026-11-29)
 
-- **Reboot** to load driver 620.73.04 on kernel 7.3.6 — fixes `ALT + PRINT`
-  recording, nautilus' blank window, and GTK4's GL path in general. satty is
-  covered either way (`GSK_RENDERER=cairo`); the panics in §4 were unrelated to the
-driver and are fixed by `--floating-hack`.
+After the reboot (§ still-pending below) gsr records again. The key map is now
+explicit, and one real bug surfaced on the way: the old `-w screen` means *"the
+first monitor found"* (man page), which on this box is **DP-1**, the portrait
+screen — not the one being worked on, and not a choice that survives replugging.
+
+| Bind | Mode | gsr command |
+|---|---|---|
+| `ALT + PRINT` | `region` | `-w WxH+X+Y` from `slurp -f '%w %h %x %y'` |
+| `CTRL + ALT + PRINT` | `pick` | `-w <monitor of the workspace picked in fuzzel>` |
+| `CTRL + ALT + SHIFT + PRINT` | `focused` | `-w <focused monitor>` |
+
+Any of the three stops a recording that is already running. `SUPER + PRINT` is
+unbound — Omarchy had a colour picker there.
+
+**gsr cannot record a workspace.** Its capture sources are monitor, region,
+window, portal and camera, so `pick` resolves the chosen workspace to its monitor
+and records that. fuzzel runs with `--index`, which returns the index of the
+chosen line rather than its text, so a typed filter cannot smuggle a bogus
+monitor name into `-w`.
+
+### What a region means to gsr (measured, not assumed)
+
+- **`-region` is deprecated:** the region goes in `-w` itself — `-w 800x600+100+100`
+  (`-w region -region ...` still parses, but warns).
+- **The offsets are global screen coordinates.** Recording `400x200+30+0` and
+  comparing the frame against a `grim` of global `y=0` gave mean absolute
+difference **1.21**; the same against the screen-bounding-box reading gave
+  **41.11**. Global it is.
+- **They must be non-negative.** `-w 800x600+1900-190` is rejected outright:
+  `invalid value for option -region`. DP-1 starts at `y=-190`, so **the top
+  190 px of DP-1 cannot be recorded at all**. The script refuses with a toast
+  instead of silently recording a band 190 px off. Fixing it properly is a
+  monitor decision: aligning DP-1 to `y=0` in `config/hypr/monitors.lua` puts
+every pixel at a non-negative coordinate.
+
+Region recordings were verified end to end: `-w 300x200+100+100` with a stubbed
+slurp produced a 300x200 h264 file, and `-w DP-2` produced 1920x1080. Each run
+writes its own `start ...` line into `~/Videos/recordings/.gpu-screen-recorder.log`,
+so what a file covered is answerable afterwards.
+
+## Done: the reboot
+
+Rebooted 2026-11-29 ~13:05. `nvidia-smi` works and reports `620.73.04`, so the
+module/userspace mismatch is gone: gsr records, nautilus draws, satty's GL path is
+available again (it stays on `cairo` — an annotator needs no GPU). The panics in §4
+were unrelated to the driver and are fixed by `--floating-hack`.
+
+## Still open
+
+- **`DP-1` at `y=-190`** means the top 190 px of that screen cannot be recorded as
+  a region (gsr rejects negative offsets, §7). Align DP-1 to `y=0` in
+  `config/hypr/monitors.lua` to remove the dead band.
