@@ -6,6 +6,7 @@ local shot = home .. "/.config/hypr/scripts/screenshot.sh"
 local record = home .. "/.config/hypr/scripts/screenrecord.sh"
 local power = home .. "/.config/hypr/scripts/power-menu.sh"
 local lock = home .. "/.config/hypr/scripts/lock.sh"
+local printkeys = home .. "/.config/hypr/scripts/print-keys.sh"
 
 ------------------
 ---- windows -----
@@ -120,6 +121,8 @@ hl.bind("CTRL + SHIFT + PRINT", hl.dsp.exec_cmd(shot .. " output ask"))
 hl.bind("ALT + PRINT", hl.dsp.exec_cmd(record .. " region"))
 hl.bind("CTRL + ALT + PRINT", hl.dsp.exec_cmd(record .. " pick"))
 hl.bind("CTRL + ALT + SHIFT + PRINT", hl.dsp.exec_cmd(record .. " focused"))
+-- SUPER + PRINT: every PRINT bind, rendered out of docs/jason/binds.md.
+hl.bind("SUPER + PRINT", hl.dsp.exec_cmd(printkeys))
 
 -------------------
 ---- system ------

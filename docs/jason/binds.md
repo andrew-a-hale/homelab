@@ -68,6 +68,7 @@ the config spells them. Mouse binds are named as Hyprland names them.
 | `ALT + PRINT` | record the area picked with slurp; press again to stop | `gpu-screen-recorder -w WxH+X+Y`, 60 fps, system audio, mp4 → `~/Videos/recordings/`. The selection must start at x≥0 **and** y≥0: gsr rejects negative offsets, so the top 190 px of `DP-1` (which sits at y=−190) cannot be recorded |
 | `CTRL + ALT + PRINT` | record the monitor showing a workspace picked in fuzzel; press again to stop | gsr records monitors, not workspaces — the pick resolves the workspace to its monitor (DP-2/DP-1) |
 | `CTRL + ALT + SHIFT + PRINT` | record the focused monitor; press again to stop | what `ALT + PRINT` used to do implicitly, now explicit. Any of the three stops a running recording |
+| `SUPER + PRINT` | show every PRINT bind in a fuzzel list | `scripts/print-keys.sh` reads the rows out of this table, so the cheatsheet cannot drift from the keymap; Esc closes. It replaced Omarchy's colour picker |
 
 ## System
 
@@ -80,9 +81,9 @@ the config spells them. Mouse binds are named as Hyprland names them.
 
 Kept here so nothing gets re-added by accident.
 
-- **Free**: `SUPER + PRINT` — Omarchy put the colour picker there; nothing binds
-  it now. Capture and recording live entirely on the `PRINT` family with
-  SHIFT / CTRL / ALT.
+- **Colour picker and OCR**: `SUPER+PRINT` (colour picker) and
+  `SUPER+CTRL+PRINT` (OCR) are Omarchy's, both gone — the colour-picker key now
+  shows the PRINT cheatsheet.
 - **Omarchy furniture**: menu (`SUPER+SPACE` old), panels 1–9, audio/network/power/
   display/hardware/share/calendar/weather/time/reminders menus, keybindings
   cheatsheet (`SUPER+K`), theme menu, `SUPER+CTRL+O` menu toggle.
@@ -99,8 +100,8 @@ Kept here so nothing gets re-added by accident.
 - **Never used**: scratchpad (`SUPER+ALT+S`, `SUPER+ALT+SPACE`), Quake console
   (`SUPER+~`), `SUPER+CTRL+F` tiled fullscreen, `SUPER+ALT+F` full width,
   `SUPER+ALT+Home`/`SUPER+Home` save/restore width, `SUPER+CTRL+BACKSPACE` square
-  aspect, `CTRL+ALT+DELETE` close all, `SUPER+PRINT` colour picker,
-  `SUPER+CTRL+PRINT` OCR, `SUPER+CTRL+V` clipboard manager, `SUPER+CTRL+E` emoji,
+  aspect, `CTRL+ALT+DELETE` close all, `SUPER+Ctrl+PRINT` OCR,
+  `SUPER+CTRL+V` clipboard manager, `SUPER+CTRL+E` emoji,
   `CTRL+SPACE` terminal prefix, `SUPER+CTRL+ALT+*` info keys, monitor scaling,
   `SUPER+CTRL+I` idle lock toggle, `SUPER+DELETE`/laptop-display keys (desktop, no
   internal panel), webapp URL/download keys, the `hw-*` machine-profile keys.
