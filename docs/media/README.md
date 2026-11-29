@@ -37,22 +37,31 @@ admin password; new users come out `IsHidden=true`, flip it to `false`.
 
 ## Downloads
 
+**Usenet is the preferred path** (2026-11-29): NZBGeek search → `scripts/nzb-dl.sh`
+→ NZBGet on Ralph. qBittorrent is the fallback for a release the indexers cannot
+find, and is currently idle (0 torrents). Why usenet won, and the answers to the
+2026-11-09 open questions:
+[`complete/usenet-vs-torrents-2026-11-29.md`](complete/usenet-vs-torrents-2026-11-29.md).
+
 qBittorrent is **bound to `proton0`** (Proton WireGuard, `10.2.0.2`): downloads
 only flow while the tunnel is up. Tunnel down = no traffic, never a leak
 (`../ralph/complete/qbittorrent-vpn-2026-11-07.md`). The VPN exists for this one
-app — `Table=off` and a single uid rule, so nothing else on Ralph rides it.
+app — `Table=off` and a single uid rule, so nothing else on Ralph rides it. It
+cannot be retired until qBittorrent is, which has not happened yet.
 
 If qBittorrent logs "configured network interface is invalid", re-point
 `Session\Interface`, `Session\InterfaceName` and `Session\InterfaceAddress` in
 `/var/lib/qbittorrent/.config/qBittorrent/qBittorrent.conf` at `proton0` /
 `10.2.0.2`.
 
-## Usenet (parallel, 2026-11-09)
+## Usenet (preferred, since 2026-11-29)
 
-NZBGet runs **alongside** qBittorrent, not instead of it: torrents keep the
-library current for fresh releases, usenet covers the back catalogue that has no
-seeders left. Why it exists at all, what it costs, and the free-indexer question:
-[`todo/usenet-vs-torrents-2026-11-09.md`](todo/usenet-vs-torrents-2026-11-09.md);
+NZBGet is the **primary** downloader: usenet covers both fresh releases and the
+back catalogue that has no seeders left, and it has been the default since the
+provider account landed 2026-11-09 (187 jobs, 350 GB this month, measured
+2026-11-29). qBittorrent stays installed as the fallback. Why it exists at all,
+what it costs, and the free-indexer question:
+[`complete/usenet-vs-torrents-2026-11-29.md`](complete/usenet-vs-torrents-2026-11-29.md);
 the install decisions: [`complete/nzbget-parallel-2026-11-09.md`](complete/nzbget-parallel-2026-11-09.md).
 
 | | |

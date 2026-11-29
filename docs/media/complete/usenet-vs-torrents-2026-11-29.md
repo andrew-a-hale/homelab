@@ -1,9 +1,57 @@
-# Usenet instead of torrents — investigation (2026-11-09)
+# Usenet instead of torrents — investigation, and the switch (2026-11-09 → 2026-11-29)
 
-TODO: "Investigate usenet instead of torrents". This is the investigation, not
-a decision: nothing is installed, nothing is paid for. Facts about this house
-were measured on Ralph 2026-11-09; facts about providers/indexers are from
-published 2026 pricing pages and are the volatile half.
+TODO: "Investigate usenet instead of torrents". The investigation below is from
+2026-11-09; the decision and what actually happened is at the top.
+
+## Decision (2026-11-29): usenet is the preferred path
+
+Usenet is now how media is fetched. Torrents are the fallback, not the other way
+round. This reverses the "parallel, torrents keep the library current" framing of
+2026-11-09.
+
+Evidence it is the default in practice, measured on Ralph 2026-11-29:
+
+| | |
+|---|---|
+| NZBGet | `active`; **187 completed jobs** in history |
+| Volume | **63 GB** downloaded all-time, **350 GB** this month |
+| qBittorrent | service still `active`, but **0 torrents** in `BT_backup` — nothing carried over |
+
+The switch was not one event. The provider account landed 2026-11-09
+(XS News), the search/queue automation on 2026-11-09
+([`nzb-automation-2026-11-09.md`](nzb-automation-2026-11-09.md)), the indexer key
+moved to `systemd-creds` on 2026-11-15
+([`nzbgeek-key-ssh-hop-2026-11-15.md`](nzbgeek-key-ssh-hop-2026-11-15.md)), and
+the library-shape fix on 2026-11-10
+([`avatar-korra-metadata-2026-11-10.md`](avatar-korra-metadata-2026-11-10.md)).
+After that there was no reason to reach for a torrent.
+
+### The four open questions from 2026-11-09, answered
+
+1. **Provider** — XS News, not Newshosting/Eweka/UsenetServer. Cheapest of the
+   shortlist and enough; retention and completion have not been the problem.
+2. **Monthly budget** — one provider, no second backbone. Takedowns have not
+   yet been the failure mode that a second backbone would fix; when they are,
+   that is a new decision, not a standing cost.
+3. **Keep qBittorrent?** — kept installed, still enabled, currently unused
+   (0 torrents). It stays as the fallback for a release the indexers cannot
+   find or a post the DMCA ate. It is **not** deleted yet, so `wg-quick@proton0`
+   and `proton-guard.timer` are still load-bearing for it, and that one-tunnel
+   saving in "Where it wins here" has **not** been banked.
+4. ***arr automation** — not adopted. Still `scripts/nzb-dl.sh` (search, add,
+   status) by hand. Deliberately unchanged: it is a separate decision.
+
+### What still stands from the investigation
+
+The "Where it wins here" and "Where it loses" tables below are unedited and
+still accurate. The wins that materialised: no VPN on the download path, no
+seeding, back-catalogue retention (Avatar: The Last Airbender and Korra were
+only findable this way), and unattended saturation of the link. The losses that
+materialised: two renewals to watch, and NZBGet's unpack-directory naming, which
+needed `scripts/nzb-tidy.sh` to make Jellyfin see one series instead of one per
+episode.
+
+<!-- original investigation, 2026-11-09, unedited below -->
 
 ## What the current setup actually costs us
 
@@ -185,17 +233,6 @@ Idle until a provider account exists (`Server1.Active=no`).
 - Install + decisions: [`../complete/nzbget-parallel-2026-11-09.md`](../complete/nzbget-parallel-2026-11-09.md)
 - What is left is the account: XS News Basic 50 (€2.95/mo annual, 50 Mbit/s,
   4,000+ days) plus a free indexer is the €35/yr version of this whole idea.
-
-## Open questions (owner: Andy)
-
-1. Provider: Newshosting (cheapest reliable, US, 100 conn, 5,900 days) vs
-   Eweka (Dutch backbone, better completion for some European posts) vs
-   UsenetServer (~US$7.95/mo, VPN bundled — the VPN is redundant here).
-2. Monthly budget: one provider only (~US$6–13/mo), or a second backbone for
-   completion (~US$3–5/mo more)?
-3. Keep qBittorrent alongside, or replace it outright?
-4. Want the *arr automation as a follow-up ticket, or stay manual (find an
-   `.nzb`, drop it in the WebUI)?
 
 Sources: tomsguide.com/best-picks/the-best-usenet-providers,
 datahoarder.io/best-usenet-providers (prices checked Sept 2026),

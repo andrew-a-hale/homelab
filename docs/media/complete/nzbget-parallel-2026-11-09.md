@@ -2,7 +2,7 @@
 
 ## Task
 
-Follow-on from [`../todo/usenet-vs-torrents-2026-11-09.md`](../todo/usenet-vs-torrents-2026-11-09.md):
+Follow-on from [`usenet-vs-torrents-2026-11-29.md`](usenet-vs-torrents-2026-11-29.md):
 "set this up similarly to qBittorrent, we can run both in parallel in case we
 need something we can't find in the other."
 
