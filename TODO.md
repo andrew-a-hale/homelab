@@ -15,6 +15,7 @@
 - [x] Tidy the docs to describe the machine as it is, not the migration plan; delete the generated inventory, the stale config copy and the finished walkthrough — `docs/jason/complete/simplify-jason-docs-2026-11-12.md`
 - [x] Workspaces capped at 6, colour-coded state on the bar, and the Lua-dispatch fix so clicks and the power menu work — `docs/jason/complete/waybar-workspace-modes-2026-11-12.md`
 - [x] Fill the gaps in `docs/jason/README.md` — decided 2026-11-11: `docs/jason/complete/what-jason-needs-2026-11-11.md`, keymap in `docs/jason/binds.md`
+- [ ] **Reboot** to load the pending kernel 7.3.6 + NVIDIA 620.73.04 (running 7.2.11 with the 615 module): satty drew a black window and `ALT + PRINT` could not record — both now also have permanent fallbacks/feedback: `docs/jason/complete/capture-fixes-2026-11-29.md`
 - [ ] Make the boot rollback a real pre-update state (it is a Nov 11 snapshot today) and settle how package updates are done — `/boot` and the two-entry Limine menu are already sorted: `docs/jason/todo/kernel-upgrade-rollback-2026-11-29.md`
 
 ## Rose
