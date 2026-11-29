@@ -93,8 +93,61 @@ now calls the same script, so the power menu also flushes the gpg-agent cache
 Repo and live are byte-identical for `binds.lua`, `lock.sh` and `power-menu.sh`
 (diffed, not assumed).
 
+## 4. Region captures: satty panicked and never appeared
+
+`PRINT` and `CTRL + PRINT` (both region) showed no editor, while `SHIFT + PRINT`
+and `CTRL + SHIFT + PRINT` (both whole-monitor) worked. The difference was never
+satty's launch — it was the *image*: satty 0.23.0 panics before drawing when its
+GTK toplevel is tiled larger than the image.
+
+```
+thread 'main' panicked at src/femtovg_area/imp.rs:895:14:
+background image is uploaded before drawing layers
+```
+
+Reproduced by hand with plain PNGs on the same monitor, `GSK_RENDERER=cairo`:
+
+| image | plain | `--floating-hack` |
+|---|---|---|
+| 320x240 / 200x200 / 100x80 / 100x100 | **core dump** | — |
+| 320x240 | **core dump 2/2** | **ok 3/3** |
+| 400x300, 512x512, 800x600, 2960x1080 | ok | ok |
+
+This layout tiles satty to roughly half a monitor (~941x1026), so a small crop is
+zoomed ~2.5-3x to fit and the panic fires; a full-monitor grab does not. Hence
+"region broken, monitor fine".
+
+**Fix: `satty --floating-hack`** — a floating window sized near the image, so no
+zoom-to-fit and no panic. It also matches what an annotator should be: an overlay,
+not a tile. Annotator windows are now `floating=True` at 954x240 for a 320x240
+crop, image drawn at 1:1 with the full toolbar.
+
+## 5. Nothing is silent any more: `.screenshot.log`
+
+Region captures failed repeatedly with no trace, which is why this took three
+rounds. `screenshot.sh` now appends one line per stage to
+`~/Pictures/Screenshots/.screenshot.log` — delay asked, slurp result, grim
+result, satty start and **satty's exit code** (satty no longer `exec`d, so its
+status is recorded). Cancelled slurp, empty geometry and failed grim each log
+their own reason instead of exiting quietly.
+
+```
+2026-11-29_12:53:12 267331 region slurp='200,200 320x240' delay=0
+2026-11-29_12:53:12 267331 region png=/home/andy/Pictures/Screenshots/2026-11-29_12-53-12.png satty=start
+```
+
+## 6. `ALT + PRINT` still cannot record: driver, not script
+
+`gpu-screen-recorder` refuses to start while OpenGL is on llvmpipe —
+`gsr error: your opengl environment is not properly setup ... using llvmpipe`. That
+is the same 615-module / 620-userspace mismatch as satty's black window, and no
+script change can record through it: **the reboot is the fix.** What the script
+can do, it now does — a failure toast naming the mismatch, and no red `REC` dot
+when nothing is recording.
+
 ## Still pending
 
-- **Reboot** to load driver 620.73.04 on kernel 7.3.6 — fixes satty's GL path,
-  nautilus' blank window, and makes `ALT + PRINT` actually record. The `cairo`
-  fallback and the failure toast stand on their own after it.
+- **Reboot** to load driver 620.73.04 on kernel 7.3.6 — fixes `ALT + PRINT`
+  recording, nautilus' blank window, and GTK4's GL path in general. satty is
+  covered either way (`GSK_RENDERER=cairo`); the panics in §4 were unrelated to the
+driver and are fixed by `--floating-hack`.

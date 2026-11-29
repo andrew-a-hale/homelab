@@ -19,9 +19,9 @@ word `ask` for a fuzzel prompt (`config/hypr/scripts/screenshot.sh`):
 | Call | Bind | Order |
 |---|---|---|
 | `screenshot.sh region` | `PRINT` | slurp → grim |
-| `screenshot.sh region ask` | `CTRL + PRINT` | **fuzzel delay → slurp → countdown → grim** |
+| `screenshot.sh region ask` | `CTRL + PRINT` | **fuzzel delay → slurp → wait → grim** |
 | `screenshot.sh output` | `SHIFT + PRINT` | grim |
-| `screenshot.sh output ask` | `CTRL + SHIFT + PRINT` | **fuzzel delay → countdown → grim** |
+| `screenshot.sh output ask` | `CTRL + SHIFT + PRINT` | **fuzzel delay → wait → grim** |
 
 Two details that took the deciding:
 
@@ -47,12 +47,14 @@ request to capture. A cancel has to be distinguishable from a value.
 
 `delay` is validated as digits-only, so a stray keystroke exits 2 with a usage
 line instead of producing a surprise instant capture.
-- **The countdown is `hyprctl notify`, not `notify-send`.** No notification
-  daemon runs on this box (no mako/dunst/swaync — checked), so `notify-send` goes
-  nowhere. Hyprland's own toasts render without one. They *do* land in a `grim`
-  capture (verified: a 6 s toast showed up in a `grim -o` grab), so the countdown
-  ends with a 400 ms "screenshot" toast and one more second of silence; captured
-  frames with delay 0 and delay 3 were compared and the delayed one is clean.
+
+## The countdown toast was removed (same day)
+
+The wait used to count down on screen with `hyprctl notify` toasts. That is gone:
+it was reported as never visible, and a silent wait is what was asked for
+(2026-11-29, [capture fixes](capture-fixes-2026-11-29.md)). The delay is now a
+plain `sleep`, so a delayed capture finishes with no on-screen change at all —
+the only trace is the PNG and one line in `Pictures/Screenshots/.screenshot.log`.
 
 The filename is stamped at the shutter rather than at keypress, so a delayed grab
 is not named 5 s early. Measured: `screenshot.sh output 3` returns in 3.10 s.
@@ -67,7 +69,7 @@ usage line rather than producing a surprise instant capture.
 - **A fixed 5 s bind** — the first cut; replaced by the prompt because the real
   delay is usually 1 s, and a fixed value cannot express that.
 - **`sleep` inside a `binds.lua` closure** — Hyprland blocks the compositor on a
-  bind's Lua; the countdown has to be a detached script, which it already is.
+  bind's Lua; the wait has to be a detached script, which it already is.
 - **`grim -d <delay>`** — no such flag; `wlr-screencopy` has no timer.
 - **`slurp -d`** — that delays slurp's *selection* prompt, not the capture, and
   the selection is exactly the interactive part that should never be delayed.
