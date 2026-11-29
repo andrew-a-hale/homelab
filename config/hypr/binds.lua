@@ -107,12 +107,13 @@ hl.bind("SUPER + SPACE", hl.dsp.exec_cmd("fuzzel"))
 ---- capture ------
 -------------------
 
--- CTRL = the same two captures, five seconds after the region is picked, for
--- menus and hover states that vanish when you reach for the keyboard.
+-- CTRL = the same two captures, with fuzzel asking for the delay first: Enter
+-- takes 1 s, type any number for longer, Esc cancels. The wait runs after the
+-- region is picked, for menus and hover states that vanish on a keypress.
 hl.bind("PRINT", hl.dsp.exec_cmd(shot .. " region"))
 hl.bind("SHIFT + PRINT", hl.dsp.exec_cmd(shot .. " output"))
-hl.bind("CTRL + PRINT", hl.dsp.exec_cmd(shot .. " region 5"))
-hl.bind("CTRL + SHIFT + PRINT", hl.dsp.exec_cmd(shot .. " output 5"))
+hl.bind("CTRL + PRINT", hl.dsp.exec_cmd(shot .. " region ask"))
+hl.bind("CTRL + SHIFT + PRINT", hl.dsp.exec_cmd(shot .. " output ask"))
 hl.bind("ALT + PRINT", hl.dsp.exec_cmd(record))
 
 -------------------

@@ -62,9 +62,9 @@ the config spells them. Mouse binds are named as Hyprland names them.
 | Bind | Action | Notes |
 |---|---|---|
 | `PRINT` | region screenshot → annotate in satty → clipboard + save | `grim -g "$(slurp)" - \| satty --filename -` |
-| `CTRL + PRINT` | region screenshot, 5 s after the box is picked | for menus and hover states: slurp first, then set the screen up while it counts down |
+| `CTRL + PRINT` | region screenshot, delay asked first | fuzzel box: Enter = 1 s, type any number for longer, Esc cancels; the wait runs after the box is picked |
 | `SHIFT + PRINT` | whole focused monitor → satty | `grim -o "$(hyprctl monitors -j ...)"` |
-| `CTRL + SHIFT + PRINT` | whole focused monitor, after a 5 s countdown | |
+| `CTRL + SHIFT + PRINT` | whole focused monitor, delay asked first | same fuzzel box |
 | `ALT + PRINT` | start/stop screen recording | `gpu-screen-recorder`, toggle in one script |
 
 ## System

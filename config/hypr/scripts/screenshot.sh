@@ -7,15 +7,26 @@
 # delay = seconds to wait, counted down on screen before the shutter. It runs
 # AFTER slurp picks the box, so a menu or hover state can be opened inside an
 # already-chosen area (CTRL + PRINT). 0 (the default) captures at once.
+# `ask` instead of a number opens a fuzzel box: Enter takes 1 s, typing any
+# number wins.
 set -eu
 
 dir="$HOME/Pictures/Screenshots"
 mode="${1:-region}"
 delay="${2:-0}"
 
+# fuzzel's dmenu mode returns the typed text when there is any, and the
+# highlighted entry when the box is empty — so Enter alone means the common 1 s,
+# and 7 means 7 s. Esc (rc 2) cancels the shot. Verified on fuzzel 1.15.0.
+if [ "$delay" = ask ]; then
+  delay="$(printf '1\n2\n3\n5\n10\n15\n20\n30\n' \
+    | fuzzel --dmenu --prompt 'screenshot delay (s) > ' --placeholder 1 --lines 8)" || exit 0
+  [ -n "$delay" ] || delay=1
+fi
+
 case "$delay" in
   '' | *[!0-9]*)
-    echo "delay must be a whole number of seconds, got: $delay" >&2
+    echo "delay must be a whole number of seconds or 'ask', got: $delay" >&2
     exit 2
     ;;
 esac
