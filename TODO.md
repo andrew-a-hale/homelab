@@ -18,6 +18,7 @@
 - [x] **Reboot** to load the pending kernel 7.3.6 + NVIDIA 620.73.04 — done 2026-11-29 ~13:05, `nvidia-smi` reports 620.73.04 and `ALT + PRINT` records again: `docs/jason/complete/capture-fixes-2026-11-29.md`
 - [ ] `DP-1` sits at `y=-190`, so the top 190 px of that screen cannot be recorded as a gsr region (negative offsets are rejected). Align it to `y=0` in `config/hypr/monitors.lua`, or accept the dead band
 - [ ] Make the boot rollback a real pre-update state (it is a Nov 11 snapshot today) and settle how package updates are done — `/boot` and the two-entry Limine menu are already sorted: `docs/jason/todo/kernel-upgrade-rollback-2026-11-29.md`
+- [ ] Replace herdr with rex — **staged 2026-12-10, blocked upstream**: Rex is server-only on Linux, so `SUPER + CTRL + RETURN` has no native target and installing now would only add a daemon plus a third-party pacman repo. Trigger is a Rex Linux client: `docs/jason/todo/herdr-to-rex-2026-12-10.md`
 
 ## Rose
 

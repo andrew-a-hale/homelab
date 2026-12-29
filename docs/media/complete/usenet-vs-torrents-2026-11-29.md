@@ -5,6 +5,8 @@ TODO: "Investigate usenet instead of torrents". The investigation below is from
 
 ## Decision (2026-11-29): usenet is the preferred path
 
+> Update 2026-12-29: qBittorrent and Ralph's `proton0` tunnel were retired; usenet is the only downloader. See [`torrents-retired-2026-12-29.md`](torrents-retired-2026-12-29.md).
+
 Usenet is now how media is fetched. Torrents are the fallback, not the other way
 round. This reverses the "parallel, torrents keep the library current" framing of
 2026-11-09.

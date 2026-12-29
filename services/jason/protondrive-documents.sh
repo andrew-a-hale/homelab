@@ -4,8 +4,9 @@
 # talking to the API when nothing changed; the CLI itself skips unchanged
 # files by content. Never deletes remote (rclone sync used to mirror).
 set -euo pipefail
-export PROTON_DRIVE_CREDENTIALS_STORE=pass
-export PASSWORD_STORE_DIR=/home/andy/.password-store-proton
+# Session token lives in the Drive CLI's own app-data auth-session.json
+# (unsafe_file store; see docs/backups/README.md).
+export PROTON_DRIVE_CREDENTIALS_STORE=unsafe_file
 l=$(date "+%F %T")
 if [[ -f /home/andy/last-sync ]] \
    && [[ -z $(fd --newer "$(cat /home/andy/last-sync)" . /home/andy/Documents) ]]; then

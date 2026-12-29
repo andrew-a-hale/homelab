@@ -6,7 +6,6 @@ everything through a VPN; it uses each where it earns its place.
 | Job | Tool | Where |
 |---|---|---|
 | Traffic privacy, opt-in per device | **Proton VPN CLI** (`protonvpn`) | Jason (desktop), by hand |
-| Torrent safety | qBittorrent **interface-bound to `proton0`** | Ralph only |
 | Remote access | **Tailscale** (LAN + SSH) and **Cloudflare tunnel** (public HTTP) | all hosts |
 
 ## Proton VPN
@@ -26,18 +25,13 @@ pass while DNS/traffic is dead). The soak harness that produced the measurements
 2026-11-11 — see the complete/ docs for its output. Phones/tablets: the Proton app
 is the whole story.
 
-**Ralph** — `wg-quick@proton0` with `/etc/wireguard/proton0.conf` (secret, not in
-this repo), plus `proton-guard.timer` every 5 min running `scripts/proton-guard.sh`
-(installed at `/usr/local/bin/`), which re-raises the interface if it drops. The
-guard, not the unit, is what keeps the tunnel up in practice.
-
-The tunnel is **inverted routing**: `Table=off` plus one uid rule, so only
-qBittorrent's uid uses it. Nothing else on Ralph knows the VPN exists.
+**Ralph** — no Proton VPN. Its WireGuard tunnel (`proton0`), `proton-guard.timer`
+and the Proton VPN CLI/daemon packages existed only for qBittorrent and were
+removed 2026-12-29 (`../media/complete/torrents-retired-2026-12-29.md`). Usenet
+downloads go directly over TLS; nothing on Ralph routes through a VPN.
 
 **Kill switch stays off.** Its dummy interface is what broke DNS on Jason
-(`complete/away-dns-blackhole-2026-10-22.md`), and interface binding already
-covers the leak that matters: qBittorrent's sockets have nowhere to go when
-`proton0` is down.
+(`complete/away-dns-blackhole-2026-10-22.md`).
 
 One-time sign-in per host: `protonvpn signin <user> --totp`. The session survives
 reboots; you only re-auth after a Proton password change, keyring wipe or
@@ -75,8 +69,6 @@ their auth: `../website/README.md`.
 
 ```bash
 ~/.local/bin/vpn status                       # jason: connected + exit IP
-ssh ralph 'sudo wg show proton0 | head -4'    # handshake age
-ssh ralph 'systemctl is-active wg-quick@proton0 proton-guard.timer'
 tailscale status                              # peers, and who is expired
 ```
 
@@ -84,8 +76,8 @@ tailscale status                              # peers, and who is expired
 
 - **No VPN on the public path.** The website, Jellyfin and the tunnel ride the
   bare ISP; the Cloudflare tunnel is outbound TLS and does not need a VPN.
-- Ralph's Proton endpoint is a single AU peer; a Proton-side outage is a
-  qBittorrent outage, not a Ralph outage (nothing else uses the interface).
+- **No VPN on Ralph.** Usenet downloads and public services ride the bare ISP;
+  the old qBittorrent/proton0 tunnel was removed 2026-12-29.
 
 History: `complete/` — the Proton CLI + Tailscale redesign (and everything it
 deleted), Switzerland exit, the route approval, the kill-switch DNS blackhole, and

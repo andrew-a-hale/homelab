@@ -16,9 +16,11 @@ installed units run them **from the repo path** — there is no second copy:
 | `protondrive-backup.service` + `.timer` (system) | `services/jason/protondrive-weekly.sh` — `/mnt/storage/backup` → Proton Drive | weekly, `Persistent=true` |
 | `homelab-health.timer` (user) | `scripts/homelab-health.sh` from this repo | daily 08:00, `Persistent=true` |
 
-Credentials come from a dedicated pass store
-(`PASSWORD_STORE_DIR=/home/andy/.password-store-proton`); nothing secret is in the
-repo. Both uploads use the Proton Drive CLI with
+Credentials: secrets live in Proton Pass (`Personal`, `Homelab`, `Dev`); machine
+secrets are read with `scripts/pp-secret.sh` (scoped `jason-scripts` PAT, viewer
+on `Homelab`). The Proton Drive units use the Drive CLI's own
+`auth-session.json` (`PROTON_DRIVE_CREDENTIALS_STORE=unsafe_file`). Nothing
+secret is in the repo. Both uploads use the Proton Drive CLI with
 `-f create-new-revision -d merge`, so they never delete remote content — see
 [`docs/backups/`](../backups/README.md).
 

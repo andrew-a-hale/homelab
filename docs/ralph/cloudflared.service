@@ -13,8 +13,7 @@ RestartSec=5
 # minutes on restart); it is not worth waiting for a graceful drain here.
 KillSignal=SIGKILL
 TimeoutStopSec=10
-# Proton WireGuard on Ralph is inverted (qBittorrent uid only, Table=off), so
-# cloudflared egresses over the normal route — nothing to bypass.
+# No VPN routing on Ralph: cloudflared egresses over the normal route.
 
 [Install]
 WantedBy=multi-user.target

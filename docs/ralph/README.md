@@ -24,8 +24,10 @@ headless, reached over SSH and nothing else. Arch base, pacman for everything.
   `ralph` = `100.108.202.106`.
 - **What runs here (all enabled, `Restart=always` where relevant):**
   `andrewhale-web`, `nginx`, `cloudflared`, `jellyfin`, `dht`, `petcam`,
-  `petcam-detect`, `qbittorrent-nox@qbittorrent`, `fail2ban`, `sshd`,
-  `tailscaled`, `wg-quick@proton0`.
+  `petcam-detect`, `nzbget`, `fail2ban`, `sshd`, `tailscaled`.
+- **Downloads are usenet only.** qBittorrent and Ralph's Proton WireGuard tunnel
+  (`proton0`) were retired 2026-12-29
+  ([`../media/complete/torrents-retired-2026-12-29.md`](../media/complete/torrents-retired-2026-12-29.md)).
 - **Firewall:** ufw, per service — `22`, `80`, `8096` on the tailnet; `80` and
   `8096` from the LAN; `41641/udp`. LAN `:22` is closed, so admin SSH is
   tailnet-only (`sudo ufw status verbose`).
@@ -84,9 +86,6 @@ Read them before running; they wipe `/dev/nvme0n1`.
 
 ## Constraints and open questions
 
-- qBittorrent is the **only** thing behind Proton WireGuard (`proton0`,
-  `Table=off`, one uid rule), reached at `http://ralph/bt/`. It is bound to the
-  interface, so a dead tunnel means no traffic rather than a leak.
 - Wired ethernet: not available yet. Every public request and every Jellyfin
   stream crosses this one wifi link; Tom→Ralph measured **0.74 MB/s**. The petcam
   still is ~100 KB every 5 s (≈20 KB/s, ~2.5% of the link) plus the HLS stream the

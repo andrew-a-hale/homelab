@@ -1,8 +1,9 @@
 # Media server
 
-Jellyfin + qBittorrent on **Ralph**, the always-on server. Verified
-2026-11-08: library on the 3.6T USB drive, Jellyfin 12.4 serving, qBittorrent
-5.3.0 downloading through the Proton tunnel.
+Jellyfin + NZBGet on **Ralph**, the always-on server. Verified 2026-12-29:
+library on the 3.6T USB drive, Jellyfin 12.4 serving, NZBGet on usenet.
+qBittorrent and Ralph's Proton tunnel were retired 2026-12-29
+([`complete/torrents-retired-2026-12-29.md`](complete/torrents-retired-2026-12-29.md)).
 
 ## What runs where
 
@@ -12,8 +13,7 @@ Jellyfin + qBittorrent on **Ralph**, the always-on server. Verified
 | Library | **Ralph**, `/dev/sda1` → `/srv/media` | ext4, label `media`, 3.6T (326G used). `movies/`, `tv/`, `music/` (music is **not** a Jellyfin library) |
 | Library path in Jellyfin | `/mnt/storage/media/...` | `/mnt/storage/media` is a **symlink to `/srv/media`** — keep it, Jellyfin's config references that path |
 | Drive mount | `/etc/fstab`, `nofail,x-systemd.device-timeout=15` | plus `jellyfin.service.d/` with `RequiresMountsFor=/srv/media`, so an unplugged drive stops Jellyfin instead of serving empty libraries |
-| qBittorrent 5.3.0 | **Ralph**, `qbittorrent-nox@qbittorrent` | WebUI `127.0.0.1:8081`, `Session\Interface=proton0` |
-| NZBGet 26.3 | **Ralph**, `nzbget.service` | WebUI `127.0.0.1:6789`, `/srv/media/downloads`, idle until `Server1` has a provider |
+| NZBGet 26.3 | **Ralph**, `nzbget.service` | WebUI `127.0.0.1:6789`, `/srv/media/downloads`, XS News over TLS |
 | Download path | `/srv/media/movies`, `/srv/media/tv` | Jellyfin scans on start and ~30 min |
 
 ## Access
@@ -22,8 +22,7 @@ Jellyfin + qBittorrent on **Ralph**, the always-on server. Verified
 |---|---|---|
 | LAN | `http://ralph/jf` | Jellyfin login |
 | Internet | `https://jellyfin.andrewahale.com` | Jellyfin login (no Cloudflare Access — see `../security/complete/public-ingress-2026-11-08.md`) |
-| LAN (qBittorrent) | `http://ralph/bt/` | nginx basic auth; not reachable through the tunnel (`/bt/` returns 404 for tunnel traffic); the password is `pass show homelab/qbittorrent` (never in this repo). fail2ban bans a LAN client after 5 bad attempts (it cannot ban internet clients: `/bt/` is not tunnelled, so this is fine) |
-| LAN (NZBGet) | `http://ralph/nzb/` | same basic auth file and the same `CF-Ray` 404 guard as `/bt/`, so the existing `nginx-http-auth` fail2ban jail covers it. NZBGet asks for nothing itself: `AuthorizedIP=127.0.0.1` means only nginx can reach it |
+| LAN (NZBGet) | `http://ralph/nzb/` | nginx basic auth (password in Proton Pass `Homelab` → `qBittorrent` (or `scripts/pp-secret.sh qBittorrent password`), name left from the qBittorrent era) plus the `CF-Ray` 404 guard, so the existing `nginx-http-auth` fail2ban jail covers it. NZBGet asks for nothing itself: `AuthorizedIP=127.0.0.1` means only nginx can reach it |
 
 The tunnel ingress points `jellyfin.andrewahale.com` **straight at
 `127.0.0.1:8096`**, not through nginx, because `BaseUrl=/jf` already carries the
@@ -37,30 +36,19 @@ admin password; new users come out `IsHidden=true`, flip it to `false`.
 
 ## Downloads
 
-**Usenet is the preferred path** (2026-11-29): NZBGeek search → `scripts/nzb-dl.sh`
-→ NZBGet on Ralph. qBittorrent is the fallback for a release the indexers cannot
-find, and is currently idle (0 torrents). Why usenet won, and the answers to the
-2026-11-09 open questions:
-[`complete/usenet-vs-torrents-2026-11-29.md`](complete/usenet-vs-torrents-2026-11-29.md).
+**Usenet only** (2026-11-29, torrents retired 2026-12-29): NZBGeek search →
+`scripts/nzb-dl.sh` → NZBGet on Ralph. There is no torrent client and no Proton
+VPN routing on Ralph. Why usenet won:
+[`complete/usenet-vs-torrents-2026-11-29.md`](complete/usenet-vs-torrents-2026-11-29.md);
+what was removed on 2026-12-29:
+[`complete/torrents-retired-2026-12-29.md`](complete/torrents-retired-2026-12-29.md).
 
-qBittorrent is **bound to `proton0`** (Proton WireGuard, `10.2.0.2`): downloads
-only flow while the tunnel is up. Tunnel down = no traffic, never a leak
-(`../ralph/complete/qbittorrent-vpn-2026-11-07.md`). The VPN exists for this one
-app — `Table=off` and a single uid rule, so nothing else on Ralph rides it. It
-cannot be retired until qBittorrent is, which has not happened yet.
+## Usenet (only downloader since 2026-12-29)
 
-If qBittorrent logs "configured network interface is invalid", re-point
-`Session\Interface`, `Session\InterfaceName` and `Session\InterfaceAddress` in
-`/var/lib/qbittorrent/.config/qBittorrent/qBittorrent.conf` at `proton0` /
-`10.2.0.2`.
-
-## Usenet (preferred, since 2026-11-29)
-
-NZBGet is the **primary** downloader: usenet covers both fresh releases and the
+NZBGet is the **only** downloader: usenet covers both fresh releases and the
 back catalogue that has no seeders left, and it has been the default since the
 provider account landed 2026-11-09 (187 jobs, 350 GB this month, measured
-2026-11-29). qBittorrent stays installed as the fallback. Why it exists at all,
-what it costs, and the free-indexer question:
+2026-11-29). Why it won:
 [`complete/usenet-vs-torrents-2026-11-29.md`](complete/usenet-vs-torrents-2026-11-29.md);
 the install decisions: [`complete/nzbget-parallel-2026-11-09.md`](complete/nzbget-parallel-2026-11-09.md).
 
@@ -71,13 +59,13 @@ the install decisions: [`complete/nzbget-parallel-2026-11-09.md`](complete/nzbge
 | WebUI | `127.0.0.1:6789`, `AuthorizedIP=127.0.0.1`; nginx `/nzb/` is the only way in |
 | Paths | `MainDir=/srv/media/downloads` (on the same filesystem as the library, so a finished job is a `rename`, not a copy), categories `Movies` → `/srv/media/movies`, `Series` → `/srv/media/tv`, `AppendCategoryDir=no` |
 | Unpack/verify | `par2cmdline`, `unrar`, `7zip` from `extra`; `ArticleCache=200`, `WriteBuffer=1024` |
-| Indexer | **NZBGeek**, lifetime sub. Key is never a plain file: ralph decrypts `/etc/homelab/nzbgeek.cred` (`systemd-creds`, `host+tpm2`, 600 root) and Jason falls back to `pass show homelab/nzbgeek/apikey`. Provision once from Jason: `pass show homelab/nzbgeek/apikey | tr -d '\n' | ssh ralph 'sudo install -d -m700 /etc/homelab && sudo systemd-creds encrypt --with-key=host+tpm2 --name=nzbgeek - /etc/homelab/nzbgeek.cred && sudo chmod 600 /etc/homelab/nzbgeek.cred'`; without it `nzb-dl.sh` exits "no NZBGeek key". Free fallbacks `--binsearch` (`binsearch.info`) and `--nzbking` (`nzbking.com`; `nzbindex.com` is client-rendered and useless for `?q=`). Geek finds re-ups the free indexers miss, which is what unblocked Avatar: The Last Airbender |
+| Indexer | **NZBGeek**, lifetime sub. Key is never a plain file: ralph decrypts `/etc/homelab/nzbgeek.cred` (`systemd-creds`, `host+tpm2`, 600 root) and Jason falls back to Proton Pass `Homelab` → `NZBGeek` field `apikey` (`scripts/pp-secret.sh NZBGeek apikey`). Provision once from Jason: `scripts/pp-secret.sh NZBGeek apikey | tr -d '\n' | ssh ralph 'sudo install -d -m700 /etc/homelab && sudo systemd-creds encrypt --with-key=host+tpm2 --name=nzbgeek - /etc/homelab/nzbgeek.cred && sudo chmod 600 /etc/homelab/nzbgeek.cred'`; without it `nzb-dl.sh` exits "no NZBGeek key". Free fallbacks `--binsearch` (`binsearch.info`) and `--nzbking` (`nzbking.com`; `nzbindex.com` is client-rendered and useless for `?q=`). Geek finds re-ups the free indexers miss, which is what unblocked Avatar: The Last Airbender |
 | Search | `scripts/nzb-dl.sh` — `search "query"` (NZBGeek by default), `add <id> Series|Movies`, `status`, `history`, `remove <job>`; pushes through jsonrpc over `ssh ralph`, because the WebUI is loopback-only. Edge cases and the manual fallback: `skills/usenet-download/SKILL.md` and [`complete/nzb-automation-2026-11-09.md`](complete/nzb-automation-2026-11-09.md) |
-| Provider | **XS News**, configured 2026-11-09: `Server1.Host=reader.xsnews.nl`, `Port=563`, `Encryption=yes`, `Connections=20`, `Level=0`, `Active=yes`. Account login in `pass` (`homelab/xsnews/username`, `homelab/xsnews/password`) and the config copy is `/var/lib/nzbget/nzbget.conf` (600, `nzbget:nzbget`). Connections verified by NZBGet's article-availability check, not just by a TCP connect |
+| Provider | **XS News**, configured 2026-11-09: `Server1.Host=reader.xsnews.nl`, `Port=563`, `Encryption=yes`, `Connections=20`, `Level=0`, `Active=yes`. Account login in Proton Pass `Homelab` → `XS News` (`username`, `password`; `scripts/pp-secret.sh "XS News" username`) and the config copy is `/var/lib/nzbget/nzbget.conf` (600, `nzbget:nzbget`). Connections verified by NZBGet's article-availability check, not just by a TCP connect |
 | Library layout | `scripts/nzb-tidy.sh` — NZBGet unpacks each job into a folder named after the release, so a finished episode lands as `tv/Avatar.The.Last.Airbender.S01E01…par2_ yEnc (1-28)/` and Jellyfin reads that as its own series. Run `./scripts/nzb-tidy.sh` after jobs finish; it files `SxxEyy` videos into `tv/<Show (Year)>/Season NN/` and deletes the emptied job dir (`complete/avatar-korra-metadata-2026-11-10.md`) |
 
-No VPN involvement, and nothing to bind: the protocol is TLS to one paid server,
-so `proton0` stays qBittorrent's problem only.
+No VPN involvement, and nothing to bind: the protocol is TLS to one paid server;
+Ralph has no VPN tunnel.
 
 ### Library layout after a usenet job
 
@@ -118,6 +106,33 @@ ssh ralph 'curl -s -o /dev/null -w "%{http_code}\n" -X POST \
 `Authorization: MediaBrowser Token="…"` header works. A 302 → `../jf/web/`
 means the path lost its `/jf` prefix, not that the token is bad.
 
+To read the library from outside, copy the database **with its WAL**: Jellyfin
+runs in WAL mode, `jellyfin.db-wal` is a live 3–4 MB, and a copy of the `.db`
+alone answers from the last checkpoint — stale paths for anything filed since,
+which reads exactly like "Jellyfin never rescanned".
+
+```bash
+ssh ralph 'sudo sh -c "cp /var/lib/jellyfin/data/jellyfin.db /var/lib/jellyfin/data/jellyfin.db-wal /var/lib/jellyfin/data/jellyfin.db-shm /tmp/ && chmod 644 /tmp/jellyfin.db*"'
+ssh ralph "sqlite3 /tmp/jellyfin.db \"select Name, Path from BaseItems where Path like '%<title>%';\""
+```
+
+### English subtitles (the second hard rule after 1080p)
+
+Check the **file**, not the post name: `ffprobe -v error -select_streams s
+-show_entries stream=codec_name:stream_tags=language,title -of csv=p=0 <mkv>`.
+Neither `DEBS.2004.1080p.BluRay.HEVC.x265.5.1-BONE` nor
+`Moonlight.2016.1080p.BluRay.x264-OFT` mentions subs, and both carry an embedded
+English `subrip` track.
+
+When a release really has none, the usual sites are dead from this network:
+`opensubtitles.org` / `opensubtitles.com` are unreachable (`000`, `403`),
+`podnapisi.net` does not resolve, and there is no API key in Proton Pass.
+**`subf2m.co` works** with a plain curl UA — `/subtitles/searchbytitle?query=<title>&l=`
+→ film page → `/subtitles/<slug>/english` → `/subtitles/<slug>/english/<id>/download`
+returns the `.srt` in a zip. Drop it beside the video as `<video>.en.srt`,
+`chown nzbget:jellyfin`. Worked example:
+[`complete/debs-2004-moonlight-2016-2026-12-11.md`](complete/debs-2004-moonlight-2016-2026-12-11.md).
+
 ## TV
 
 **Google TV Streamer** on the LAN at `192.168.1.11` (DHCP, model reported over
@@ -147,14 +162,13 @@ The old laptop → HDMI workaround and the TV's own DLNA path are retired —
 ## Verify
 
 ```bash
-ssh ralph 'systemctl is-active jellyfin qbittorrent-nox@qbittorrent fail2ban nzbget'
-ssh ralph 'sudo ss -ltnp | grep -E "6789|8081"'        # both 127.0.0.1 only
+ssh ralph 'systemctl is-active jellyfin fail2ban nzbget'
+ssh ralph 'sudo ss -ltnp | grep 6789'                 # 127.0.0.1 only
 curl -s -o /dev/null -w '%{http_code}\n' http://ralph/nzb/   # 401 unauth, 200 with the htpasswd user
 ssh ralph 'findmnt -T /srv/media -o SOURCE,FSTYPE,SIZE,USED,AVAIL'   # /dev/sda1 ext4
 curl -s -o /dev/null -w '%{http_code}\n' -H 'Host: jellyfin.andrewahale.com' http://127.0.0.1:8096/jf/web/
 curl -sI https://jellyfin.andrewahale.com/ | head -1                # 302 -> /jf/web/
 avahi-browse -rt _androidtvremote2._tcp | grep address            # 192.168.1.11 = the TV
-ssh ralph 'sudo journalctl -u qbittorrent-nox@qbittorrent -n 20 | grep -i interface'
 ```
 
 ## Automation (2026-11-09)
@@ -174,6 +188,13 @@ use: the Gurren Lagann series batch (`Series`) and its two films as one pack
 - **One old drive, no redundancy** (3.6T USB), and nothing on it is backed up —
   `RUNBOOK.md` is explicit: the media is the one thing with no second copy.
   Re-rippable, not restorable.
+- **NZBGet can sit globally paused and look broken.** A start-up that hit a
+  missing `/srv/media` (`Pausing all activities due to errors in configuration`)
+  leaves *both* `DownloadPaused` and `PostPaused` set, so jobs sit at `QUEUED` at
+  0 MB/s and, once downloaded, at `PP_QUEUED` forever. `resume` then `resumepost`
+  over jsonrpc clears it; `PP_QUEUED` with a non-zero `left` is par2 repair
+  pulling blocks for a dead article, not a stall
+  (`complete/debs-2004-moonlight-2016-2026-12-11.md`).
 - **No transcoding budget** — i5-9500T handles it, but every stream and every
   public request crosses Ralph's single wifi link (`../ralph/README.md`).
 - **New Jellyfin plugins need `sudo systemctl restart jellyfin`** — the web UI's

@@ -23,13 +23,13 @@ One script does the whole chain: `~/projects/homelab/scripts/nzb-dl.sh`
 
 | Step | Where | Notes |
 |---|---|---|
-| Search indexer | **Jason/Ralph** (needs WAN) | **NZBGeek is the default** — lifetime sub, API key from `/etc/homelab/nzbgeek.cred` on ralph (`systemd-creds`, TPM-bound) or `pass show homelab/nzbgeek/apikey` on Jason — never a plain file (`../docs/media/README.md`). Fallbacks: `--binsearch` (`binsearch.info`) and `--nzbking` (`nzbking.com`). `nzbindex.com` is client-rendered — its `?q=` search returns no results, don't bother |
+| Search indexer | **Jason/Ralph** (needs WAN) | **NZBGeek is the default** — lifetime sub, API key from `/etc/homelab/nzbgeek.cred` on ralph (`systemd-creds`, TPM-bound) or `scripts/pp-secret.sh NZBGeek apikey` on Jason (Proton Pass `Homelab`) — never a plain file (`../docs/media/README.md`). Fallbacks: `--binsearch` (`binsearch.info`) and `--nzbking` (`nzbking.com`). `nzbindex.com` is client-rendered — its `?q=` search returns no results, don't bother |
 | Download the NZB | Jason/Ralph | geek: `api.nzbgeek.info/api?t=get&id=<guid>`; binsearch: a details id = one collection and `-L` is mandatory (308-redirects) |
 | Queue it | **Ralph**, NZBGet | `127.0.0.1:6789` only (`AuthorizedIP=127.0.0.1`) → `ssh ralph curl …`, or a plain `curl` when the script is already running on Ralph (it checks `/etc/hostname`). Never the WAN URL |
 | Files land | Ralph | `Category=Series` → `/srv/media/tv`, `Movies` → `/srv/media/movies`, `Music`, `Software`. No category → `/srv/media/downloads/complete`, which Jellyfin never sees (the script now refuses an empty one) |
 | Play | Jellyfin `http://ralph/jf` | file-watching picks up new files, but `sudo systemctl restart jellyfin.service` is the certain way |
 
-Provider is XS News over TLS (no VPN, no peers — that is qBittorrent's problem).
+Provider is XS News over TLS (no VPN, no peers).
 NZBGet is throttled to **2 MB/s** — `DownloadRate=2000` in
 `/var/lib/nzbget/nzbget.conf` on ralph, so it survives a restart (line 1101; set it
 live too with `{"method":"rate","params":[2048000]}`). Provider cap is ~4 MB/s.
@@ -90,7 +90,26 @@ before a byte is downloaded** (see health gate below).
 1. Always get English Subtitles!
 2. 1080p only!
 
+Check the **file**, not the post name — `ffprobe -v error -select_streams s
+-show_entries stream=codec_name:stream_tags=language,title -of csv=p=0 <mkv>`.
+Bare-mkv BONE/OFT posts often carry an embedded English `subrip` track without
+saying so. If there is none, `opensubtitles.org/.com` are unreachable from this
+network (`000`/`403`), `podnapisi.net` does not resolve, and Proton Pass has no key —
+**`subf2m.co` works** with a plain UA:
+`/subtitles/searchbytitle?query=<title>&l=` → `/subtitles/<slug>/english` →
+`/subtitles/<slug>/english/<id>/download` (a zip). Name it `<video>.en.srt`
+beside the mkv, `chown nzbget:jellyfin`.
+
 ## Edge cases, all of which have actually bitten
+
+**The queue can be globally paused — `QUEUED` at 0 MB/s is not a health problem.**
+A start-up that hit a missing path logs `Pausing all activities due to errors in
+configuration` and leaves `DownloadPaused` *and* `PostPaused` set; it stays that
+way until someone resumes it. A downloaded job then parks at `PP_QUEUED` until
+post is resumed. Both, once each:
+`ssh ralph "curl -s -d '{\"method\":\"resume\"}' http://127.0.0.1:6789/jsonrpc"`
+and `{\"method\":\"resumepost\"}`. `PP_QUEUED` with a non-zero `left` is par2
+repair fetching blocks for a dead article — the normal path to `SUCCESS/PAR`.
 
 **`Invalid parameter (AddTop)` / `-1` from append.** The jsonrpc `append`
 signature is exactly `[NZBFilename, Content, Category, Priority, AddToTop,
@@ -135,11 +154,17 @@ nothing this way — pick a different post instead
 **Provider hiccups look like failures.** `Blocking XS News for 10 sec` and
 `Could not write to TLS-Socket: … unexpected eof while reading` are transient;
 NZBGet reconnects. Sustained blocking plus a flat rate means expired account or
-provider outage — check `pass show homelab/xsnews/username` still works.
+provider outage — check `scripts/pp-secret.sh "XS News" username` still works.
 
 **par2 can't repair a 10%-eaten post.** `not enough par-blocks, N needed, but M
 available` → the job ends `FAILURE/SCAN`/`FAILURE/UNPACK`. Nothing to fix; the
-post is gone. Find another.
+post is gone. Find another — and start with the **twin id**: geek often lists one
+release name under two ids that are separate uploads, not mirrors, and the second
+one can be complete (Paris Is Burning 2026-12-12: first id `FAILURE/PAR`, twin
+`SUCCESS/UNPACK`). Only then move up to a bigger release of the same film. A job
+that fails this way strands its partial download in
+`/srv/media/downloads/inter/` — those orphans add up (26 GB found once); check
+`listgroups` before deleting, a running job's dir is live.
 
 **Wrong category = invisible download.** An empty category drops the job in
 `/srv/media/downloads/complete` and Jellyfin never sees it, even though the job
@@ -165,14 +190,15 @@ ssh ralph 'du -sh /srv/media/downloads/complete; ls /srv/media/downloads/complet
 ssh ralph 'ls /srv/media/tv /srv/media/movies; find /srv/media/tv -iname "*<show>*"'
 
 # 4. Is Jellyfin's database really missing it? (the only proof that matters)
-ssh ralph 'sudo cp /var/lib/jellyfin/data/jellyfin.db /tmp/jf.db && sudo chmod 644 /tmp/jf.db'
-ssh ralph "sqlite3 /tmp/jf.db \"select Name, Path from BaseItems where Path like '%<show>%' limit 5;\""
-ssh ralph "sqlite3 /tmp/jf.db \"select count(*) from BaseItems where Path like '%<show>%';\""
+ssh ralph 'sudo sh -c "cp /var/lib/jellyfin/data/jellyfin.db /var/lib/jellyfin/data/jellyfin.db-wal /var/lib/jellyfin/data/jellyfin.db-shm /tmp/ && chmod 644 /tmp/jellyfin.db*"'
+ssh ralph "sqlite3 /tmp/jellyfin.db \"select Name, Path from BaseItems where Path like '%<show>%' limit 5;\""
+ssh ralph "sqlite3 /tmp/jellyfin.db \"select count(*) from BaseItems where Path like '%<show>%';\""
 ```
 
 Item count check: 1 series + 1 season + N episodes = `N+2` rows. If the rows are
 there, it is a client cache — refresh the app; if the folder is there but rows
-are not, `sudo systemctl restart jellyfin.service` and re-query.
+are not, `POST /jf/Library/Refresh` (see `docs/media/README.md`), then
+`sudo systemctl restart jellyfin.service`, and re-query.
 
 **Relocate orphans** (the empty category case) without re-downloading. The job
 dirs are `nzbget`-owned, so plain `mv` as `andy` fails with `Permission denied` —
@@ -237,5 +263,10 @@ ssh ralph 'sudo journalctl -u nzbget --since "-2h" | grep -Ei "error|warning" | 
 ```
 
 Report the count that landed, the folder it landed in, and whether Jellyfin
-picked it up — prove it in `jellyfin.db`, not by saying "it should scan". If it
+picked it up — prove it in `jellyfin.db`, not by saying "it should scan". Copy
+its `-wal` and `-shm` too: the db alone (`wal` is 3–4 MB live) answers with rows
+from the last checkpoint — stale paths that look like Jellyfin failed to rescan.
+A manual rescan is `POST /jf/Library/Refresh` with the `ApiKeys.AccessToken`
+(`Authorization: MediaBrowser Token="…"`, 204 = accepted); the file watcher
+picks new files up on its own within a minute. If it
 did not, `sudo systemctl restart jellyfin.service` and re-query.

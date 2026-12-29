@@ -33,10 +33,10 @@ set -uo pipefail
 #   HTTP_TIMEOUT=10    Cloudflare edge answers fast when healthy; 10s is a
 #                      generous ceiling for a cold tunnel hop.
 #   LOG_KEEP_DAYS=90   ~quarter of daily lines, small enough to read by hand.
-#   AUTH_WARN_MAX=20   failed SSH logins (and nginx 401s on /bt/) per host per
-#                      24h. Ralph's sshd is key-only and LAN 22 is firewalled, so
-#                      a burst means something is trying; a handful is internet
-#                      background noise. WARN: it is a trend, not an outage.
+#   AUTH_WARN_MAX=20   failed SSH logins per host per 24h. Ralph's sshd is
+#                      key-only and LAN 22 is firewalled, so a burst means
+#                      something is trying; a handful is internet background
+#                      noise. WARN: it is a trend, not an outage.
 BOOT_WARN_MAX=3
 SHOT_STALE_H=24
 FRAME_STALE_S=600
@@ -53,7 +53,7 @@ SSH_OPTS=(-o BatchMode=yes -o ConnectTimeout=8)
 # Ingress hostnames that must answer (docs/ralph/cloudflared-config.yaml).
 SITES=(andrewahale.com petcam.andrewahale.com jellyfin.andrewahale.com)
 # Units that must be active on Ralph (RUNBOOK.md §Ralph / docs/ralph/README.md).
-RALPH_UNITS=(nginx cloudflared jellyfin 'qbittorrent-nox@qbittorrent' nzbget)
+RALPH_UNITS=(nginx cloudflared jellyfin nzbget)
 
 PASS_N=0 WARN_N=0 FAIL_N=0
 HOST="" HOST_WARN=0 HOST_FAIL=0 HOST_HEADER=0
@@ -160,16 +160,14 @@ REMOTE
 probe_ralph() {
   ssh "${SSH_OPTS[@]}" "$RALPH_HOST" 'bash -s' <<'REMOTE'
 printf 'uptime=%s\n' "$(uptime -p | sed 's/^up //')"
-for u in nginx cloudflared jellyfin qbittorrent-nox@qbittorrent nzbget; do
+for u in nginx cloudflared jellyfin nzbget; do
   printf 'svc=%s:%s\n' "$u" "$(systemctl is-active "$u" 2>/dev/null)"
 done
-printf 'proton0=%s\n' "$(ip link show proton0 >/dev/null 2>&1 && echo up || echo down)"
 # petcam state is on this box since 2026-11-08 (app :8082 behind nginx, detector).
 printf 'detect=%s\n' "$(pgrep -f 'petcam-detect[.]py' >/dev/null && echo up || echo down)"
 # Detection sits here: nginx has no log to count 401s in, jellyfin fires
 # fail2ban, and both are only reachable from the outside through the tunnel.
 printf 'authfail=%s\n' "$(journalctl -u sshd --since '-24h' --no-pager 2>/dev/null | grep -cE 'Failed password|Invalid user')"
-printf 'bt401=%s\n'    "$(awk '$9 == 401' /var/log/nginx/access.log 2>/dev/null | wc -l)"
 printf 'banned=%s\n'   "$(fail2ban-client status 2>/dev/null | sed -n 's/.*Banned IP list: *//p' | wc -w)"
 # /srv is the root fs on this box, /srv/media is the 3.6T USB library; the
 # awk dedupes so the root fs is not reported twice.
@@ -246,17 +244,9 @@ check_ralph() {
     emit FAIL detector "down — no detections, no new snapshots on the gallery"
   fi
 
-  local p0; p0=$(get proton0)
-  if [ "$p0" = up ]; then
-    emit PASS proton0 "up (qBittorrent leak protection holds)"
-  else
-    emit FAIL proton0 "down — qBittorrent is bound to it, Proton VPN is off"
-  fi
-
-  local af b401 ban
-  af=$(get authfail); b401=$(get bt401); ban=$(get banned)
+  local af ban
+  af=$(get authfail); ban=$(get banned)
   emit "$(auth_class "$af")" auth/24h "$af failed ssh logins"
-  emit "$(auth_class "$b401")" bt-401 "$b401 rejected /bt/ requests (log lifetime)"
   emit PASS fail2ban "$ban banned right now"
 
   local mp pct
@@ -275,12 +265,6 @@ check_ingress() {
     code=$(curl -m "$HTTP_TIMEOUT" -s -o /dev/null -w '%{http_code}' "https://$site/" 2>/dev/null)
     emit "$(http_class "$code")" "http:$site" "${code:-timeout}"$([ "$code" = 000 ] && echo " (no response)")
   done
-  # qBittorrent's /bt/ lives on nginx's default server, which the tunnel routes to.
-  # It must answer 404 to tunnelled traffic (CF-Ray guard); 401 or 200 means the
-  # guard is gone and the WebUI is back on the public internet with auth only.
-  code=$(curl -m "$HTTP_TIMEOUT" -s -o /dev/null -w '%{http_code}' "https://andrewahale.com/bt/" 2>/dev/null)
-  [ "$code" = 404 ] && emit PASS "bt-guard" "404 (not tunnelled)" \
-    || emit FAIL "bt-guard" "${code:-timeout} — /bt/ answers through the tunnel"
   host_end
 }
 

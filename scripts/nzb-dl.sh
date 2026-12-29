@@ -5,7 +5,8 @@
 #   nzb-dl.sh add <details-id|details-url> <Movies|Series|Music|Software> [--binsearch|--nzbking] [--force] [--dry-run]
 # Indexer defaults to NZBGeek; the key is never a plain file — on a server it
 # decrypts /etc/homelab/nzbgeek.cred (systemd-creds, TPM2-bound), on Jason it
-# falls back to `pass show homelab/nzbgeek/apikey`. Provisioning: docs/media/README.md.
+# falls back to Proton Pass via scripts/pp-secret.sh (Homelab vault, NZBGeek item).
+# Provisioning: docs/media/README.md.
 # The two free indexers are the fallbacks.
 #   nzb-dl.sh status
 #   nzb-dl.sh history
@@ -36,11 +37,12 @@ fi
 # jsonrpc answers are pretty-printed; parse one field of the first result item.
 rpc_field() { python3 -c 'import json,sys; r=json.load(sys.stdin); print(r.get("result",r.get("error")))'; }
 
-geek_key() { # encrypted cred on a server, `pass` on Jason; never a plain file
-  local k
+geek_key() { # encrypted cred on a server, Proton Pass CLI on Jason; never a plain file
+  local k here
+  here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
   k=$(sudo -n systemd-creds decrypt --name=nzbgeek /etc/homelab/nzbgeek.cred - 2>/dev/null) \
     || k=$(ssh ralph "sudo -n systemd-creds decrypt --name=nzbgeek /etc/homelab/nzbgeek.cred -" 2>/dev/null) \
-    || k=$(pass show homelab/nzbgeek/apikey 2>/dev/null) \
+    || k=$("$here/pp-secret.sh" NZBGeek apikey 2>/dev/null) \
     || { echo 'nzb-dl: no NZBGeek key — provision /etc/homelab/nzbgeek.cred (docs/media/README.md)' >&2; return 1; }
   printf '%s' "$k" | tr -d '[:space:]'
 }

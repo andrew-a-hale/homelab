@@ -22,7 +22,7 @@ is load bearing. **jason** = storage/runner. **rose** = idle node.
    `nofail`. Keep the symlink `ln -s /srv/media /mnt/storage/media` — the
    Jellyfin config references that path.
 3. `pacman -S jellyfin-server jellyfin-web jellyfin-ffmpeg nginx cloudflared
-   qbittorrent-nox nzbget par2cmdline 7zip unrar tailscale wireguard-tools ufw go`
+   nzbget par2cmdline 7zip unrar tailscale ufw go`
    `nzbget`'s package ships no sysusers entry, so create the user its own unit
    expects first: `useradd --system --user-group --home-dir /var/lib/nzbget
    --shell /usr/bin/nologin nzbget` (systemctl will fail with `invalid user`
@@ -39,8 +39,8 @@ is load bearing. **jason** = storage/runner. **rose** = idle node.
    `andrewhale-web.service` (User=andy, WorkingDirectory=/srv/website/web,
    listens `127.0.0.1:8080`).
 3. nginx: copy `docs/ralph/nginx-ralph.conf` to `/etc/nginx/conf.d/`. It
-   carries the upgrade map, the `ralph` default server (`/jf/` → 8096, `/bt/` →
-   8081, `/nzb/` → 6789, `/static/dht.json` → `/srv/dht/dht.json`, rest →
+   carries the upgrade map, the `ralph` default server (`/jf/` → 8096, `/nzb/` →
+   6789, `/static/dht.json` → `/srv/dht/dht.json`, rest →
    127.0.0.1:8080) and the `petcam.andrewahale.com` server as one file; the live
    box splits the same content into `00-upgrade-map.conf`, `ralph.conf` and
    `petcam.conf`. The petcam server needs the petcam app on `127.0.0.1:8082`
@@ -75,20 +75,14 @@ is load bearing. **jason** = storage/runner. **rose** = idle node.
   drop-in `jellyfin.service.d/` with `RequiresMountsFor=/srv/media` so an
   unplugged media drive stops Jellyfin instead of serving empty libraries.
   Users re-set their own passwords. `systemctl enable --now jellyfin`.
-- **qBittorrent** — `qbittorrent-nox@qbittorrent`, whose `ExecStartPre` waits
-  for `proton0`. Bind the network interface to `proton0` in its settings
-  (`Session\Interface=proton0`; leak protection). The WebUI stays loopback with
-  its own auth off; `/bt/` gets basic auth from nginx (`/etc/nginx/htpasswd`,
-  user `andy`, password from `pass show homelab/qbittorrent` — see the secrets table)
-  **and** an `if ($http_cf_ray) { return 404; }` guard, because `/bt/` sits on the
-  default server that the tunnel also routes to. Without it, the WebUI is public
-  behind basic auth: `curl https://andrewahale.com/bt/` → 401 means the guard is
-  missing; it must be 404.
-  Torrent state is not preserved either: re-add what you still want.
+- **No torrent client, no VPN.** qBittorrent and Ralph's Proton WireGuard
+  tunnel (`proton0`, `proton-guard`) were retired 2026-12-29
+  (`docs/media/complete/torrents-retired-2026-12-29.md`); usenet is the only
+  downloader. Do not reinstall `qbittorrent-nox` or `wireguard-tools` here.
 - **NZBGet** — `nzbget.service` (Arch package; runs as the `nzbget` system user,
   config `/var/lib/nzbget/nzbget.conf`, mode 600, **not** in this repo — it holds
   the provider password). Listens `127.0.0.1:6789` only; `/nzb/` gets the same
-  basic auth + `CF-Ray` guard as `/bt/`. Downloads land in
+  basic auth + `CF-Ray` guard. Downloads land in
   `/srv/media/downloads`, completed jobs go straight to `/srv/media/movies`,
   `/srv/media/tv` (categories `Movies`, `Series`; `AppendCategoryDir=no`), each
   job in its own release-named folder — run
@@ -97,14 +91,9 @@ is load bearing. **jason** = storage/runner. **rose** = idle node.
   `par2cmdline`, `unrar`, `7zip` for verify/unpack. `Server1.*` stays
   `Active=no` until a provider account exists — with no server configured it
   logs `No servers are configured` and sits idle, which is harmless. Provider
-  credentials live in `pass` (`homelab/xsnews`) and are pasted into `Server1.Host/.Username/
+  credentials live in Proton Pass `Homelab` (item `XS News`; read with
+  `scripts/pp-secret.sh`) and are pasted into `Server1.Host/.Username/
   .Password` (TLS on port 563).
-- **Proton VPN** — `wg-quick@proton0` with `/etc/wireguard/proton0.conf`
-  (secret, see below), enabled at boot, plus `proton-guard.timer` (every 5 min)
-  running `proton-guard.service` → `install -m755 scripts/proton-guard.sh
-  /usr/local/bin/proton-guard.sh`, which re-raises `proton0` if it ever drops
-  (the two unit files live on the box, not in this repo; the guard is what
-  actually brings the tunnel up in practice).
 - **Cloudflared** — `docs/ralph/cloudflared.service`, config at
   `/etc/cloudflared/config.yaml` (shape in `docs/ralph/`).
 - **Tailscale** — `tailscale up`, then in the admin console: disable key
@@ -127,7 +116,7 @@ is load bearing. **jason** = storage/runner. **rose** = idle node.
   ufw allow in on tailscale0 to any port 22 proto tcp
   ufw allow in on tailscale0 to any port 80 proto tcp
   ufw allow in on tailscale0 to any port 8096 proto tcp
-  ufw allow from 192.168.1.0/24 to any port 80 proto tcp     # nginx: /bt/ /jf/ site
+  ufw allow from 192.168.1.0/24 to any port 80 proto tcp     # nginx: /jf/ /nzb/ site
   ufw allow from 192.168.1.0/24 to any port 8096 proto tcp   # Jellyfin for TV/phone
   ufw allow from 192.168.1.0/24 to any port 7359 proto udp   # Jellyfin LAN discovery
   ufw allow 41641/udp                                       # tailscale direct
@@ -180,14 +169,14 @@ Rebuild detail and the rollback path: `docs/petcam/complete/tom-camera-appliance
 | Secret | Where it lives | How to regenerate |
 |---|---|---|
 | Cloudflare tunnel | `/etc/cloudflared/{cert.pem,<tunnel-id>.json,config.yaml}` | Cloudflare dashboard → Zero Trust → Tunnels → create tunnel, `cloudflared tunnel login/create/token`; ingress shape in `docs/ralph/` |
-| Proton VPN WireGuard key | `/etc/wireguard/proton0.conf` | Proton VPN dashboard → WireGuard → add key → download .conf |
 | Tailscale node keys | `/var/lib/tailscale` | `tailscale up` + approve in the admin console (or auth key) |
 | GitHub push key | `~/.ssh/id_ed25519` on each host that clones (ralph, jason, tom) | `ssh-keygen` + add pubkey to the GitHub account |
 | Jellyfin users | `/var/lib/jellyfin` | first-run wizard / admin reset — passwords are gone, that is the deal |
-| qBittorrent login + state | `/etc/nginx/htpasswd`, `/var/lib/qbittorrent` | user `andy`, password from `pass show homelab/qbittorrent`; rotate with `openssl passwd -apr1 -stdin` (htpasswd is not installed on Ralph), update the `pass` entry, `systemctl reload nginx`; re-add torrents |
-| NZBGet config + provider login | `/var/lib/nzbget/nzbget.conf` (600 `nzbget:nzbget`), account at xsnews.com | login in `pass`: `pass show homelab/xsnews/username` / `..password`; paste into `Server1.*` and `systemctl restart nzbget`. The WebUI has no password of its own — `AuthorizedIP=127.0.0.1` means only nginx reaches it, and `/nzb/` carries the same basic auth as `/bt/` |
-
-| NZBGeek API key | `/etc/homelab/nzbgeek.cred` on ralph — `systemd-creds`, `host+tpm2`, so a stolen disk or a copied blob is useless | master copy `pass show homelab/nzbgeek/apikey` on Jason; re-provision with `pass show homelab/nzbgeek/apikey \| tr -d '\n' \| ssh ralph 'sudo install -d -m700 /etc/homelab && sudo systemd-creds encrypt --with-key=host+tpm2 --name=nzbgeek - /etc/homelab/nzbgeek.cred && sudo chmod 600 /etc/homelab/nzbgeek.cred'` |
+| nginx basic auth (`/nzb/`) | `/etc/nginx/htpasswd` | user `andy`, password in Proton Pass `Homelab` → `qBittorrent` field `password` (`scripts/pp-secret.sh qBittorrent password`; name left from the torrent era, URL `http://ralph/nzb`); rotate with `openssl passwd -apr1 -stdin` (htpasswd is not installed on Ralph), update the Proton Pass item, `systemctl reload nginx` |
+| NZBGet config + provider login | `/var/lib/nzbget/nzbget.conf` (600 `nzbget:nzbget`), account at xsnews.com | Proton Pass `Homelab` → `XS News` fields `username` / `password` (`scripts/pp-secret.sh "XS News" username`); paste into `Server1.*` and `systemctl restart nzbget`. The WebUI has no password of its own — `AuthorizedIP=127.0.0.1` means only nginx reaches it, and `/nzb/` carries the same basic auth |
+| Proton Pass CLI PAT (`jason-scripts`) | `~/.local/share/proton-pass-cli/jason-scripts.pat` (0600) on Jason; read-only viewer on the `Homelab` vault, 1 y expiry | Proton Pass web → Personal → Settings → Access tokens (or `pass-cli personal-access-token create --name jason-scripts --expiration 1y` + `... access grant --vault-name Homelab --role viewer`); write the `pst_…::…` token to that file, revoke the old token |
+| NZBGeek API key | `/etc/homelab/nzbgeek.cred` on ralph — `systemd-creds`, `host+tpm2`, so a stolen disk or a copied blob is useless | master copy Proton Pass `Homelab` → `NZBGeek` field `apikey` on Jason; re-provision with `scripts/pp-secret.sh NZBGeek apikey \| tr -d '\n' \| ssh ralph 'sudo install -d -m700 /etc/homelab && sudo systemd-creds encrypt --with-key=host+tpm2 --name=nzbgeek - /etc/homelab/nzbgeek.cred && sudo chmod 600 /etc/homelab/nzbgeek.cred'` |
+| Proton Drive CLI auth session | `~/.local/share/proton-drive-cli/auth-session.json` (0600) on Jason, Drive CLI `unsafe_file` store | `PROTON_DRIVE_CREDENTIALS_STORE=unsafe_file ~/.local/bin/proton-drive auth login` (browser + 2FA); both `protondrive-*` scripts export the env var |
 | SSH host keys | `/etc/ssh` | regenerated on install; refresh known_hosts |
 | Router admin | sticker / ISP account | physical |
 
@@ -195,7 +184,7 @@ Tom has no qBittorrent at all since 2026-11-08: binary, unit and nginx removed
 (`qbittorrent-nox@tom` is `not-found`).
 
 Not a secret but with **no second copy**: the 62G of media on `/srv/media`.
-Re-rip, re-torrent or re-grab from usenet if the drive dies. Say the word if that
+Re-rip or re-grab from usenet if the drive dies. Say the word if that
 changes.
 
 ## Deliberate non-goals (decided 2026-11-07)

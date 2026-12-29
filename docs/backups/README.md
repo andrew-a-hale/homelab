@@ -41,29 +41,31 @@ Verify a run: `proton-drive filesystem size /my-files/backup` against
 Browser login, once per session lifetime:
 `proton-drive auth login` (password + 2FA never touch the command line).
 
-The session token sits in a **dedicated pass store** —
-`PROTON_DRIVE_CREDENTIALS_STORE=pass`, `PASSWORD_STORE_DIR=~/.password-store-proton`
-— guarded by its own passphrase-less GPG key (`proton-drive-backup (session token
-only)`). That is deliberate: the weekly timer fires headless, libsecret needs an
-unlocked GUI session, and the main key is passphrase-protected. It guards one
-Drive session token on a LUKS-encrypted disk.
+The session token sits in the Drive CLI's own app-data file,
+`~/.local/share/proton-drive-cli/auth-session.json` (0600), using
+`PROTON_DRIVE_CREDENTIALS_STORE=unsafe_file`. The other stores are unusable
+headless: `keychain` needs an unlocked GUI secret service, and `pass` is retired
+(removed 2026-12-29, `docs/security/complete/lean-into-proton-pass-2026-12-29.md`).
+Proton labels `unsafe_file` testing-only; it is accepted here because the file
+is on Jason's LUKS-encrypted disk, owned `andy` mode 600, guarding one Drive
+session token — the same threat model as the old passphrase-less GPG key. Both
+`protondrive-*` scripts export the env var themselves.
 
-**Both env vars are required** when re-authenticating, or the new session lands in
-the wrong store:
+**The env var is required** when re-authenticating, or the session lands in the
+keychain store instead:
 
 ```bash
-PROTON_DRIVE_CREDENTIALS_STORE=pass PASSWORD_STORE_DIR=/home/andy/.password-store-proton proton-drive auth login
+PROTON_DRIVE_CREDENTIALS_STORE=unsafe_file ~/.local/bin/proton-drive auth login
 ```
 
 ## When it breaks
 
-1. **Auth.** `proton-drive filesystem list /my-files/backup` with the two env vars.
-   If it asks you to log in, re-auth above. A Proton-side expiry shows in the
-   journal as an auth error.
+1. **Auth.** `PROTON_DRIVE_CREDENTIALS_STORE=unsafe_file ~/.local/bin/proton-drive
+   filesystem list /my-files/backup`. If it asks you to log in, re-auth above. A
+   Proton-side expiry shows in the journal as an auth error; if
+   `auth-session.json` is missing/corrupt, re-auth regenerates it.
 2. **Disk.** The source is Jason's internal disk (`/mnt/storage/backup`). The
    media library is *not* involved — it lives on Ralph's USB drive.
-3. **GPG.** The dedicated key must import without pinentry. If a `~/.gnupg`
-   restore ever re-adds a passphrase, headless runs break.
 
 Leftovers: `rclone.service` / `rclone.timer` are **masked** — the old rclone
 machinery, kept masked rather than deleted.

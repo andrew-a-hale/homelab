@@ -1,6 +1,8 @@
 #!/bin/sh
 # Lock the session and drop the gpg-agent passphrase cache, so a locked screen
-# also means "the pass store needs the passphrase again".
+# also means any cached GPG passphrase is gone (the retired pass-store archive,
+# or any other GPG key). Proton Pass and scripts/pp-secret.sh do not use
+# gpg-agent — they keep their own sessions.
 #
 # `gpgconf --reload gpg-agent` re-reads the config AND flushes the cache
 # (verified: a cached passphrase stops decrypting afterwards). Note that the

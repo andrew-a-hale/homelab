@@ -15,8 +15,10 @@ open problem — that is the test applied on 2026-11-11, when two dead ones went
 | `dht-writer.sh` | Ralph | `dht` service | USB DHT sensor → `/srv/dht/dht.json` |
 | `dht/` (C + Makefile + service + Arduino firmware) | Ralph | `dht` service | the sensor daemon itself |
 | `nzb-dl.sh` | Ralph or Jason | manual / skill | search NZBGeek, queue in NZBGet |
+| `pp-secret.sh` | Jason | helper | print one field from a Proton Pass item (scoped `jason-scripts` PAT, viewer on the `Homelab` vault) |
+| `proton-mail.py` | Jason | manual / skill | Proton Mail Bridge IMAP helper (headers only): list, move, trash, unsub |
+| `proton-mail-classify.py` | Jason | manual / skill | classify a Proton Mail audit JSON into delete/bills/important UID plan |
 | `nzb-tidy.sh` | Ralph | cron | re-file finished downloads into Jellyfin's library |
-| `proton-guard.sh` | Ralph | `proton-guard.timer`, 5 min | re-raise `proton0` if the WG tunnel drops |
 | `wifi-guard.sh` | Tom | cron | recover Tom's brcmfmac when it stops passing traffic |
 | `vpn` | Jason | manual | Proton VPN mode switcher (`any` / `safe` / `off` / `status`) |
 | `ralph-arch-install.sh` | live ISO | manual | the Ralph rebuild, start to finish |
@@ -27,8 +29,8 @@ open problem — that is the test applied on 2026-11-11, when two dead ones went
 Deleted 2026-11-11 as spent, both recoverable from git history:
 
 - `protonvpn-wrapper.sh` — worked around the Proton CLI needing a session D-Bus on
-  headless boxes. Unreferenced; Ralph uses WireGuard (`proton-guard.sh`) and Jason
-  has a real session.
+  headless boxes. Unreferenced; Jason has a real session, and Ralph's Proton
+  WireGuard tunnel/qBittorrent were retired 2026-12-29.
 - `vpn-soak` — mode-cycling soak harness that produced the VPN measurements. Its
   output lives in `docs/vpn/complete/`; nothing reads it any more.
 - `tom-watch-remote.sh`, `tom-trace.sh` — the outside-in and SD/wlan0 samplers from
