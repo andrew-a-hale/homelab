@@ -15,7 +15,7 @@ rebuild (or a second machine like Rose) starts from evidence instead of guesses.
 |---|---|
 | Base OS | Arch, 1184 packages / 177 explicit |
 | Kernel | stock `linux` 7.2.11-arch1-1 |
-| Session | sddm → `uwsm` → Hyprland 0.56.2 (Wayland) + `hyprbars` (hyprpm plugin: draggable titlebar bar on floating windows) |
+| Session | sddm → `uwsm` → Hyprland 0.57.2 (Wayland) + `hyprbars` (hyprpm plugin: draggable titlebar bar on floating windows) |
 | WM config | Lua in `~/.config/hypr/`, from [`config/hypr/`](../../config/hypr): `hyprland.lua` requires `monitors`, `input`, `looknfeel`, `rules`, `binds`, `autostart`; systemd user units for the GUI daemons |
 | Shell | waybar (workspaces colour-coded by state, clock + date with a `cal -3` hover tooltip, wifi, volume) + fuzzel launcher + hyprpaper wallpaper. No notification daemon, no OSD, no tray — deliberate |
 | GPU | RTX 3070 (`nvidia-open-dkms` 615.78.08) + Raphael iGPU `Radeon 610M`; NVIDIA is the render device |

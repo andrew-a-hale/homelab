@@ -55,9 +55,16 @@ Hyprland upgrade:
 ```sh
 sudo pacman -S --needed hyprpm cmake meson
 hyprpm update                                        # headers for the running build
-hyprpm add https://github.com/hyprwm/hyprland-plugins v0.56.0   # pinned to 0.56.x
+hyprpm add https://github.com/hyprwm/hyprland-plugins v0.57.0   # pinned to 0.57.x
 hyprpm enable hyprbars && hyprpm reload
 ```
+
+The pinned tag must match the installed Hyprland major.minor (`v0.57.0` for
+0.57.x). If the pin is left on an older tag, `hyprpm update` fails to build the
+plugins against the new headers and the `hyprland.start` hook surfaces an error
+on every boot. After a Hyprland upgrade: `hyprpm remove <url>`, `hyprpm add <url>
+v0.XX.0`, `hyprpm enable hyprbars`, `hyprpm reload -n`, `hyprctl reload`
+([why](../docs/jason/complete/hyprbars-hyprland-0.57-2026-12-29.md)).
 
 Skipping it is not fatal: `plugin_loaded("hyprbars")` is false, so the
 `plugin:hyprbars` keys and the `hyprbars:no_bar` rule are skipped rather than
@@ -86,7 +93,8 @@ logged as errors, and floating windows simply have no grab bar
 
 ## Verified
 
-Loaded against the live Hyprland 0.56.2 Lua API on 2026-11-11 via
+Loaded against the live Hyprland 0.56.2 Lua API on 2026-11-11 (rebuilt and
+re-verified on Hyprland 0.57.2 on 2026-12-29) via
 `hyprctl eval "dofile(...)"` — `binds.lua` registered all 40 binds with no error,
 `looknfeel.lua` and `input.lua` applied cleanly (their values are the ones the
 desktop already ran with). `monitors.lua` is the live config unchanged, so it was

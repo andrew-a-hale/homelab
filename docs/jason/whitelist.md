@@ -27,7 +27,8 @@ sudo pacman -S --needed sddm uwsm hyprland hyprland-guiutils hyprlock hypridle \
   xdg-desktop-portal-hyprland xdg-terminal-exec wl-clipboard grim slurp satty \
   gpu-screen-recorder
 # hyprbars: draggable titlebar on floating windows (hyprpm builds it, cmake/meson
-# are hyprpm's build deps — rebuild with `hyprpm update` after every hyprland bump)
+# are hyprpm's build deps — after every hyprland bump run `hyprpm update` and move
+# the hyprland-plugins tag to the matching v0.XX.0; see config/README.md)
 sudo pacman -S --needed hyprpm cmake meson
 
 # audio, input, fonts, themes
